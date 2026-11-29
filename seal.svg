@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="3" fill="#9d3b2f"/>
+  <rect x="5" y="5" width="54" height="54" fill="none" stroke="#f3e1c2" stroke-width="1.2" opacity=".75"/>
+  <text x="32" y="45" text-anchor="middle" fill="#f8ecd7" font-family="KaiTi, STKaiti, serif" font-size="38">孟</text>
+</svg>

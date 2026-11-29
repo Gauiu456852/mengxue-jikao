@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-Hans" class="lang-pending">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="孟學輯考：按《孟子》全書二百六十章，檢索先秦至現代學者與經典的章級解讀，並以 AI 對讀工具比較歷代詮釋異同。">
+  <meta name="theme-color" content="#f2ead9">
+  <title>孟學輯考 · 歷代《孟子》詮釋輯要</title>
+  <link rel="icon" href="assets/seal.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="topbar" id="topbar">
+    <a class="brand" href="#cover" aria-label="回到封面">
+      <span class="brand-seal" aria-hidden="true">孟</span>
+      <span class="brand-words">
+        <strong>孟學輯考</strong>
+        <small>MENGXUE JIKAO</small>
+      </span>
+    </a>
+    <nav class="crumb" id="crumb" aria-label="位置">
+      <span data-crumb="cover">封面</span>
+    </nav>
+    <div class="top-actions">
+      <button class="sound-toggle" id="soundToggle" type="button" aria-label="關閉音效" aria-pressed="true"><span>音</span></button>
+      <button class="lang-toggle" id="langToggle" type="button" aria-label="切換繁體字與簡體字" aria-pressed="false">
+        <span data-lang="trad">繁</span><i aria-hidden="true"></i><span data-lang="simp">簡</span>
+      </button>
+      <button class="text-btn" id="aboutBtn" type="button">凡例</button>
+      <button class="text-btn top-shelf-btn" id="shelfBtn" type="button">書架</button>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- 第一級：封面 -->
+    <section class="view cover-view is-active" id="coverView" data-view="cover" aria-label="封面">
+      <div class="cover-landscape" aria-hidden="true">
+        <img src="assets/landscape.svg" alt="">
+      </div>
+      <div class="cover-vertical cover-vertical--left" aria-hidden="true">述鄒魯之緒言 · 輯歷代之注疏</div>
+      <div class="cover-vertical cover-vertical--right" aria-hidden="true">究天人之際 · 通古今之變</div>
+      <img class="cover-seal-corner" src="assets/seal-corner.png" alt="" aria-hidden="true">
+
+      <div class="cover-inner">
+        <header class="cover-heading">
+          <p class="cover-kicker"><span></span>歷代《孟子》詮釋輯要<span></span></p>
+          <h1 class="cover-title" aria-label="孟學輯考">孟學輯考</h1>
+          <div class="cover-subline">
+            <span class="cover-seal">鄒魯遺編</span>
+            <p>經義 · 注疏 · 全章六代對讀</p>
+            <span class="cover-year">丙午冬</span>
+          </div>
+        </header>
+
+        <div class="cover-figure-wrap">
+          <div class="cover-halo" aria-hidden="true"></div>
+          <button class="mencius-button" id="enterBtn" type="button" aria-label="点击孟子，进入书架">
+            <img class="mencius-img" src="assets/mencius.svg" alt="孟子線描像">
+            <span class="figure-ring" aria-hidden="true"></span>
+            <span class="figure-caption">
+              <span class="caption-line"></span>
+              <span class="caption-main">孟子</span>
+              <span class="caption-sub">約前 372 — 前 289</span>
+            </span>
+          </button>
+          <p class="cover-hint"><span class="hint-mark">✦</span> 點擊孟子 · 入室觀書 <span class="hint-mark">✦</span></p>
+        </div>
+
+        <footer class="cover-foot">
+          <p>七篇 · 十四卷 · 二百六十章</p>
+          <p class="cover-foot-note">按章尋注，因代見義，擇言對讀</p>
+        </footer>
+      </div>
+
+      <div class="scroll-cue" aria-hidden="true"><span></span>展卷</div>
+    </section>
+
+    <!-- 第二級：書架 -->
+    <section class="view shelf-view" id="shelfView" data-view="shelf" aria-label="書架">
+      <div class="shelf-heading">
+        <p class="eyebrow">七篇 · 十四卷 · 二百六十章</p>
+        <h2>擇卷登架</h2>
+        <p class="shelf-intro">《孟子》七篇，每篇分上下，共二百六十章。取一函，覽其全章，再入六代注疏。</p>
+      </div>
+
+      <div class="shelf-stage">
+        <div class="shelf-glow" aria-hidden="true"></div>
+        <div class="shelf-frame">
+          <div class="shelf-top-ornament" aria-hidden="true"><span></span><i>鄒魯遺編</i><span></span></div>
+          <div class="shelf-books" id="shelfBooks" role="list" aria-label="《孟子》七篇"></div>
+          <div class="shelf-plank" aria-hidden="true">
+            <span class="plank-edge"></span>
+            <span class="plank-shadow"></span>
+          </div>
+        </div>
+        <p class="shelf-instruction" id="shelfInstruction">輕點書脊，抽出一函</p>
+      </div>
+
+      <div class="volume-panel" id="volumePanel" aria-live="polite" hidden>
+        <div class="volume-panel-inner">
+          <header class="volume-head">
+            <div>
+              <p class="volume-eyebrow" id="volumeEyebrow">卷一 · 上下的分界</p>
+              <h3 id="volumeTitle">梁惠王</h3>
+              <p id="volumeBlurb"></p>
+            </div>
+            <button class="round-btn" id="closeVolumeBtn" type="button" aria-label="收起書函">×</button>
+          </header>
+          <div class="chapter-search">
+            <input id="chapterSearch" type="search" placeholder="檢索章句、章旨或主題" autocomplete="off" aria-label="檢索本章章節">
+            <span id="chapterSearchCount"></span>
+          </div>
+          <div class="chapter-pick" id="chapterPick"></div>
+          <p class="volume-footnote">每篇收錄全部章目，章級並置六代解讀；可於篇內直接換章。</p>
+        </div>
+      </div>
+
+      <footer class="shelf-footer">
+        <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>七</span>
+      </footer>
+    </section>
+
+    <!-- 第三級：開卷 -->
+    <section class="view reading-view" id="readingView" data-view="reading" aria-label="章句對讀">
+      <div class="reading-top">
+        <button class="back-btn" id="backToShelf" type="button"><span aria-hidden="true">←</span> 回書架</button>
+        <div class="reading-title">
+          <p id="readVolume">卷一</p>
+          <h2 id="readChapter">梁惠王上</h2>
+          <span id="readTheme">義利之辨</span>
+        </div>
+        <div class="reading-tools">
+          <div class="chapter-step" aria-label="章節導航">
+            <button id="prevChapter" type="button" aria-label="上一章">←</button>
+            <span id="chapterStepLabel">— / —</span>
+            <button id="nextChapter" type="button" aria-label="下一章">→</button>
+          </div>
+          <button class="text-btn" id="passageBtn" type="button">章句</button>
+          <button class="tray-toggle" id="trayToggle" type="button" aria-expanded="false">
+            <span class="tray-toggle-icon" aria-hidden="true">▤</span>
+            <span>對讀箋</span>
+            <em id="trayToggleCount">0</em>
+          </button>
+        </div>
+      </div>
+
+      <div class="reading-layout">
+        <div class="book-spread" id="bookSpread">
+          <article class="page page-left" aria-label="章句與目錄">
+            <div class="page-topline">
+              <span id="pageVolume">卷一</span>
+              <span id="pageChapter">梁惠王上</span>
+              <span class="page-folio" id="pageFolio">一</span>
+            </div>
+
+            <div class="passage-block" id="passageBlock">
+              <p class="section-label"><span>章句</span><i>原文</i></p>
+              <blockquote class="passage-text" id="passageText"></blockquote>
+              <details class="translation-details" id="translationDetails">
+                <summary>今譯</summary>
+                <p id="passageTrans"></p>
+              </details>
+              <p class="chapter-overview" id="chapterOverview"></p>
+            </div>
+
+            <div class="toc-block">
+              <p class="section-label"><span>目錄</span><i>六代注家</i></p>
+              <div class="era-toc" id="eraToc" role="tablist" aria-label="朝代分塊"></div>
+            </div>
+
+            <div class="page-bottom">
+              <span class="page-mark">孟學輯考</span>
+              <span class="page-count" id="pageEntryCount">凡 6 家</span>
+            </div>
+            <div class="page-curl" aria-hidden="true"></div>
+          </article>
+
+          <article class="page page-right" aria-label="歷代解讀">
+            <header class="era-head">
+              <div class="era-head-title">
+                <span class="era-seal" id="eraSeal">諸子</span>
+                <div>
+                  <p class="era-range" id="eraRange">前 770 — 前 221</p>
+                  <h3 id="eraTitle">先秦</h3>
+                </div>
+              </div>
+              <p class="era-desc" id="eraDesc"></p>
+              <div class="era-meta">
+                <span id="eraCount">1 家注</span>
+                <span class="era-meta-dot"></span>
+                <span id="eraMethodNote">諸子對讀</span>
+              </div>
+            </header>
+
+            <div class="entry-list" id="entryList"></div>
+
+            <div class="page-bottom page-bottom--right">
+              <span class="page-mark">按代尋義</span>
+              <span class="page-count" id="pageOf">— / —</span>
+            </div>
+            <div class="page-curl page-curl--right" aria-hidden="true"></div>
+          </article>
+        </div>
+
+        <div class="tray-scrim" id="trayScrim" hidden></div>
+        <aside class="tray" id="compareTray" aria-label="對讀箋">
+          <div class="tray-mobile-handle" id="trayHandle" aria-hidden="true"><span></span></div>
+          <header class="tray-head">
+            <div>
+              <p class="tray-kicker">對讀箋</p>
+              <h3>選注比較 <em id="trayCount">0 / 6</em></h3>
+            </div>
+            <button class="tray-clear" id="trayClear" type="button">清空</button>
+          </header>
+          <div class="tray-list" id="trayList">
+            <div class="tray-empty" id="trayEmpty">
+              <div class="tray-empty-mark" aria-hidden="true">笺</div>
+              <p>自右頁揀選兩至六條<br>不同朝代的解讀</p>
+              <span>加入後，可在此發起 AI 對讀</span>
+            </div>
+          </div>
+          <div class="tray-foot">
+            <button class="compare-btn" id="compareBtn" type="button" disabled>
+              <span class="compare-spark" aria-hidden="true">✦</span>
+              <span>AI 對讀比較</span>
+              <span class="compare-arrow" aria-hidden="true">↗</span>
+            </button>
+            <p class="tray-tip" id="trayTip">至少選擇 2 條解讀</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- 章句抽屜 -->
+  <div class="drawer-scrim" id="passageScrim" hidden></div>
+  <aside class="passage-drawer" id="passageDrawer" aria-hidden="true" aria-label="章句全文">
+    <header>
+      <p>本章章句</p>
+      <button class="round-btn" id="passageClose" type="button" aria-label="關閉">×</button>
+    </header>
+    <h3 id="drawerTitle"></h3>
+    <blockquote id="drawerPassage"></blockquote>
+    <p class="drawer-label">今譯</p>
+    <p id="drawerTrans"></p>
+    <p class="drawer-label">章旨</p>
+    <p id="drawerOverview"></p>
+  </aside>
+
+  <!-- AI 比較 -->
+  <div class="modal-scrim" id="aiScrim" hidden></div>
+  <section class="ai-modal" id="aiModal" role="dialog" aria-modal="true" aria-labelledby="aiTitle" aria-hidden="true">
+    <header class="ai-head">
+      <div class="ai-head-left">
+        <span class="ai-orb" aria-hidden="true"><i></i></span>
+        <div>
+          <p>AI 詮釋比較 · 本地推演</p>
+          <h2 id="aiTitle">六代對讀</h2>
+        </div>
+      </div>
+      <div class="ai-head-right">
+        <div class="focus-control" id="focusControl" role="group" aria-label="比較焦點">
+          <button type="button" data-focus="general" class="is-active">綜合</button>
+          <button type="button" data-focus="metaphysics">義理</button>
+          <button type="button" data-focus="politics">政治</button>
+          <button type="button" data-focus="philology">方法</button>
+          <button type="button" data-focus="mind">心性</button>
+        </div>
+        <button class="ai-close" id="aiClose" type="button" aria-label="關閉比較">×</button>
+      </div>
+    </header>
+    <div class="ai-body" id="aiBody"></div>
+    <footer class="ai-foot">
+      <p><span class="ai-dot" aria-hidden="true"></span>比較僅據本站所選條目的文本與標籤生成，非對注家的最終評判。</p>
+      <div class="ai-foot-actions">
+        <button class="ghost-btn" id="aiCopy" type="button">複製摘要</button>
+        <button class="primary-btn" id="aiPrint" type="button">列印 / 存為 PDF</button>
+      </div>
+    </footer>
+  </section>
+
+  <!-- 凡例 -->
+  <div class="modal-scrim" id="aboutScrim" hidden></div>
+  <section class="about-modal" id="aboutModal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle" aria-hidden="true">
+    <header class="about-head">
+      <div>
+        <p>編例</p>
+        <h2 id="aboutTitle">凡例</h2>
+      </div>
+      <button class="round-btn" id="aboutClose" type="button" aria-label="關閉凡例">×</button>
+    </header>
+    <div class="about-body">
+      <section>
+        <h3>一、全章收錄</h3>
+        <p>《孟子》七篇，每篇分上下，共十四卷、二百六十章。本站逐章展開，章為最小檢索與對讀單位；每章均附章句、今譯、章旨與六代解讀。章句與今譯據公開語料校訂，異文與句讀仍以整理本為準。</p>
+      </section>
+      <section>
+        <h3>二、六代分塊</h3>
+        <p>依「先秦、兩漢、魏晉至隋唐、宋元明、清、現代」六段編排。每章皆置六代條目：先秦或取同時代諸子、書中論敵的對讀，或以文本本義為基準；漢、宋、清三代多取趙岐、朱熹、焦循等舊注；魏晉至隋唐、現代則取該時代的代表性詮釋者。</p>
+      </section>
+      <section>
+        <h3>三、作者、出處與學派</h3>
+        <p>每條均標注作者、出處與學派。十四個精注章保留原書節錄並附今譯；其餘章目中的「章級撮述」是編者據該家通義與本章文脈所作的現代概述，已在卡片上標明，不冒充原書逐章注文。學派取通行分類，一家兼跨數派者只標其主要傾向。</p>
+      </section>
+      <section>
+        <h3>四、AI 對讀</h3>
+        <p>「AI 對讀」為本地結構化比較工具：據條目的核心釋讀、方法、關鍵詞與六維詮釋標籤，生成共識、分歧、詮釋光譜與時代脈絡。它不聯網、不調用外部大模型，亦不代替讀者判斷。分數為編者所作輔助標記，不是對注家價值的量化評分。</p>
+      </section>
+      <section>
+        <h3>五、資料來源與限制</h3>
+        <p>章句與今譯參考 Classical-Modern-RefMaterial（MIT License）並經校訂；六代章級撮述與六維標籤為本站編者所撰。古書版本繁多、句讀有異，正式引用請覆核原書與可靠整理本。本站為教學與研究展示，歡迎指出疏失。</p>
+      </section>
+      <section>
+        <h3>六、繁簡切換</h3>
+        <p>全站界面、章句、注文與 AI 報告均可切換繁體／簡體。轉換由本地 OpenCC 完成，不聯網；默認繁體，選擇會記憶於本機。繁簡為顯示方式，不改變原文用字與異體處理。</p>
+      </section>
+      <div class="about-sign">
+        <span class="mini-seal">輯</span>
+        <p>孟學輯考 · 丙午冬編</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/opencc.js"></script>
+  <script src="js/data-core.js"></script>
+  <script src="js/data-full.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

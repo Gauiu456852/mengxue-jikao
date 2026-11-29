@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 760" preserveAspectRatio="xMidYMax slice" role="img" aria-label="水墨山水">
+  <defs>
+    <linearGradient id="far" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#778071" stop-opacity=".36"/>
+      <stop offset="1" stop-color="#a9a58f" stop-opacity=".05"/>
+    </linearGradient>
+    <linearGradient id="mid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4f5d52" stop-opacity=".5"/>
+      <stop offset=".75" stop-color="#6f7663" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#8d8b74" stop-opacity=".04"/>
+    </linearGradient>
+    <linearGradient id="fore" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#324038" stop-opacity=".78"/>
+      <stop offset=".62" stop-color="#3f4a3d" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#59604d" stop-opacity=".06"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#aeb3a1" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#e4dfcc" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="mist" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="21"/>
+    </filter>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+  </defs>
+
+  <g fill="url(#far)" filter="url(#soft)">
+    <path d="M-30 470 L90 378 L170 424 L286 300 L370 402 L474 330 L576 446 L684 352 L790 428 L900 298 L1012 414 L1112 342 L1218 432 L1320 360 L1434 444 L1530 382 L1640 430 L1640 760 L-30 760 Z"/>
+    <path d="M-20 532 L110 486 L226 528 L354 448 L458 520 L566 470 L702 548 L834 486 L944 532 L1078 460 L1196 530 L1314 476 L1452 536 L1576 490 L1640 514 L1640 760 L-20 760 Z" opacity=".5"/>
+  </g>
+
+  <g fill="url(#mid)">
+    <path d="M-40 590 L86 500 L180 552 L310 438 L410 530 L512 466 L640 574 L772 494 L890 552 L1004 470 L1120 548 L1252 462 L1370 544 L1490 480 L1620 556 L1660 760 L-40 760 Z"/>
+    <path d="M-30 650 L120 570 L246 618 L370 544 L480 612 L612 556 L736 626 L862 574 L990 632 L1120 570 L1260 628 L1392 572 L1518 620 L1640 580 L1640 760 L-30 760 Z" opacity=".62"/>
+  </g>
+
+  <g fill="url(#fore)" filter="url(#soft)">
+    <path d="M-40 704 C108 650 214 650 322 682 C438 716 516 646 642 656 C774 666 858 718 984 694 C1114 670 1212 622 1342 654 C1450 680 1548 662 1660 634 L1660 800 L-40 800 Z"/>
+  </g>
+
+  <!-- 遠處霧靄 -->
+  <g fill="#f2ead8" filter="url(#mist)" opacity=".72">
+    <ellipse cx="300" cy="508" rx="300" ry="42"/>
+    <ellipse cx="840" cy="468" rx="360" ry="36"/>
+    <ellipse cx="1310" cy="516" rx="320" ry="46"/>
+    <ellipse cx="700" cy="600" rx="420" ry="34" opacity=".7"/>
+  </g>
+
+  <!-- 山間細筆 -->
+  <g fill="none" stroke="#324038" stroke-opacity=".22" stroke-linecap="round">
+    <path d="M290 438 C310 466 304 490 328 506"/>
+    <path d="M350 462 C362 482 356 494 370 510"/>
+    <path d="M900 298 C918 334 906 356 928 378"/>
+    <path d="M946 348 C958 372 950 390 970 408"/>
+    <path d="M1218 432 C1234 462 1226 482 1248 502"/>
+    <path d="M184 552 C198 572 190 590 208 606"/>
+    <path d="M1100 548 C1118 574 1108 594 1126 612"/>
+  </g>
+
+  <!-- 前景松樹 -->
+  <g fill="none" stroke="#2f3b33" stroke-linecap="round" stroke-linejoin="round" opacity=".62">
+    <path d="M126 730 C140 650 138 590 160 520" stroke-width="8"/>
+    <path d="M150 584 C116 560 94 552 62 550" stroke-width="4"/>
+    <path d="M154 562 C184 538 214 532 242 536" stroke-width="4"/>
+    <path d="M144 632 C112 614 88 612 58 618" stroke-width="3"/>
+    <path d="M156 612 C188 596 214 596 240 606" stroke-width="3"/>
+    <path d="M158 668 C130 654 104 654 76 662" stroke-width="3"/>
+    <path d="M162 650 C190 638 218 640 244 652" stroke-width="3"/>
+    <g fill="#2f3b33" stroke="none" opacity=".62">
+      <path d="M58 550 C74 534 92 530 112 540 C96 544 82 550 70 560 Z"/>
+      <path d="M240 536 C222 522 204 522 186 534 C204 536 220 544 232 554 Z"/>
+      <path d="M56 618 C74 602 94 600 112 610 C94 614 78 622 66 630 Z"/>
+      <path d="M242 606 C222 592 204 594 186 604 C206 608 222 616 234 624 Z"/>
+      <path d="M74 662 C92 648 112 648 128 658 C110 662 96 670 84 678 Z"/>
+      <path d="M244 652 C226 640 208 642 192 652 C210 656 226 662 238 670 Z"/>
+    </g>
+  </g>
+
+  <g fill="none" stroke="#2f3b33" stroke-linecap="round" opacity=".35">
+    <path d="M1470 748 C1480 682 1470 640 1432 592" stroke-width="6"/>
+    <path d="M1454 662 C1416 644 1386 644 1352 656" stroke-width="3"/>
+    <path d="M1452 704 C1420 692 1394 696 1366 708" stroke-width="3"/>
+    <path d="M1460 626 C1490 608 1520 610 1546 622" stroke-width="3"/>
+    <g fill="#2f3b33" stroke="none" opacity=".4">
+      <path d="M1352 656 C1370 640 1392 640 1410 650 C1390 654 1372 660 1360 670 Z"/>
+      <path d="M1366 708 C1386 694 1408 696 1424 706 C1404 710 1386 716 1374 724 Z"/>
+      <path d="M1546 622 C1526 610 1504 612 1486 624 C1506 626 1524 634 1536 642 Z"/>
+    </g>
+  </g>
+
+  <!-- 水紋與霧線 -->
+  <g fill="none" stroke="#6f705e" stroke-linecap="round" opacity=".16">
+    <path d="M40 688 C180 678 300 692 450 684 C610 676 730 690 900 682 C1080 674 1230 690 1420 678" stroke-width="1.2"/>
+    <path d="M-10 710 C160 700 310 714 470 706 C650 698 790 712 980 704 C1170 696 1340 710 1580 700" stroke-width="1"/>
+    <path d="M200 726 C350 718 470 728 620 722 C790 716 920 726 1100 720 C1260 714 1380 724 1520 718" stroke-width=".8" opacity=".8"/>
+  </g>
+
+  <!-- 飛鳥 -->
+  <g fill="none" stroke="#3b463d" stroke-width="1.5" stroke-linecap="round" opacity=".4">
+    <path d="M666 236 C676 228 684 228 692 236 C700 228 708 228 718 236"/>
+    <path d="M714 208 C722 202 728 202 734 208 C740 202 746 202 754 208"/>
+    <path d="M632 208 C638 203 643 203 648 208 C653 203 658 203 664 208"/>
+    <path d="M1050 258 C1059 251 1066 251 1073 258 C1080 251 1087 251 1096 258"/>
+  </g>
+
+  <!-- 朱印 -->
+  <g transform="translate(1362 656) rotate(-3)" opacity=".66">
+    <rect width="46" height="46" fill="none" stroke="#9d3b2f" stroke-width="1.6"/>
+    <text x="23" y="20" text-anchor="middle" fill="#9d3b2f" font-family="KaiTi, STKaiti, serif" font-size="13">鄒</text>
+    <text x="23" y="36" text-anchor="middle" fill="#9d3b2f" font-family="KaiTi, STKaiti, serif" font-size="13">魯</text>
+  </g>
+</svg>

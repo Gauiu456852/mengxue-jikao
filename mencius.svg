@@ -1,0 +1,241 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="55 32 530 664" role="img" aria-label="孟子線描坐像">
+  <defs>
+    <radialGradient id="halo" cx="50%" cy="46%" r="52%">
+      <stop offset="0" stop-color="#fffaf0" stop-opacity=".96"/>
+      <stop offset=".62" stop-color="#f6ecd7" stop-opacity=".64"/>
+      <stop offset="1" stop-color="#efe2c8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="robe" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5d6f64"/>
+      <stop offset=".52" stop-color="#485b51"/>
+      <stop offset="1" stop-color="#33453d"/>
+    </linearGradient>
+    <linearGradient id="robeLight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#73857a"/>
+      <stop offset="1" stop-color="#4e6258"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e4d0ad"/>
+      <stop offset="1" stop-color="#c8ad84"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f3e6c9"/>
+      <stop offset="1" stop-color="#dcc8a0"/>
+    </linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7d5f3f"/>
+      <stop offset="1" stop-color="#4f3824"/>
+    </linearGradient>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="2" seed="9" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+  </defs>
+
+  <!-- 光暈 -->
+  <circle cx="320" cy="314" r="252" fill="url(#halo)"/>
+  <circle cx="320" cy="314" r="228" fill="none" stroke="#9d3b2f" stroke-opacity=".15" stroke-width="1" stroke-dasharray="1 8"/>
+  <circle cx="320" cy="314" r="206" fill="none" stroke="#6f5f43" stroke-opacity=".10" stroke-width=".8"/>
+
+  <g fill="#9d3b2f" opacity=".2" font-family="KaiTi, STKaiti, serif" font-size="13" text-anchor="middle">
+    <text x="320" y="90">仁</text>
+    <text x="546" y="322">義</text>
+    <text x="320" y="562">禮</text>
+    <text x="92" y="322">智</text>
+  </g>
+
+  <!-- 背後的雲氣 -->
+  <g fill="none" stroke="#7d735d" stroke-opacity=".16" stroke-linecap="round" filter="url(#rough)">
+    <path d="M100 380 C138 348 162 356 176 376 C190 396 216 402 236 390" stroke-width="1.4"/>
+    <path d="M86 404 C124 372 150 382 164 400" stroke-width="1"/>
+    <path d="M416 382 C440 356 466 354 488 372 C506 386 530 386 548 370" stroke-width="1.4"/>
+    <path d="M444 408 C468 386 490 386 508 402" stroke-width="1"/>
+  </g>
+
+  <!-- 地面 -->
+  <ellipse cx="320" cy="676" rx="190" ry="19" fill="#4d4435" opacity=".13" filter="url(#blur)"/>
+  <g fill="none" stroke="#5f5a45" stroke-opacity=".28" stroke-linecap="round">
+    <path d="M130 682 C180 676 224 682 268 678" stroke-width="1"/>
+    <path d="M372 682 C422 678 468 682 510 676" stroke-width="1"/>
+    <path d="M190 692 C238 688 282 692 320 690" stroke-width=".8" opacity=".7"/>
+  </g>
+
+  <!-- 衣袍主體 -->
+  <g filter="url(#rough)">
+    <path d="M320 332
+             C282 332 258 348 240 374
+             C208 418 180 488 156 558
+             C147 586 155 614 184 626
+             C238 648 402 648 456 626
+             C485 614 493 586 484 558
+             C460 488 432 418 400 374
+             C382 348 358 332 320 332 Z"
+          fill="url(#robe)" stroke="#2c332d" stroke-width="3.2" stroke-linejoin="round"/>
+
+    <!-- 衣袍受光 -->
+    <path d="M320 340 C292 340 272 354 256 378 C242 400 228 438 214 474 C248 490 278 502 320 504 C362 502 392 490 426 474 C412 438 398 400 384 378 C368 354 348 340 320 340 Z"
+          fill="url(#robeLight)" opacity=".32"/>
+
+    <!-- 內袍前襟 -->
+    <path d="M320 338 C302 338 286 346 274 358 L320 468 L366 358 C354 346 338 338 320 338 Z"
+          fill="#e9dcc2" stroke="#2c332d" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M276 358 C290 382 306 424 320 466 L310 472 C294 432 280 394 266 366 Z" fill="#d8c7a6" opacity=".8"/>
+    <path d="M364 358 C350 382 334 424 320 466 L330 472 C346 432 360 394 374 366 Z" fill="#d8c7a6" opacity=".8"/>
+
+    <!-- 交領 -->
+    <path d="M272 350 C286 368 300 390 320 430" fill="none" stroke="#27322c" stroke-width="9" stroke-linecap="round" opacity=".92"/>
+    <path d="M368 350 C354 368 340 390 320 430" fill="none" stroke="#27322c" stroke-width="9" stroke-linecap="round" opacity=".92"/>
+    <path d="M272 350 C286 368 300 390 320 430" fill="none" stroke="#8ca095" stroke-width="1.4" stroke-linecap="round" opacity=".5"/>
+    <path d="M368 350 C354 368 340 390 320 430" fill="none" stroke="#8ca095" stroke-width="1.4" stroke-linecap="round" opacity=".5"/>
+
+    <!-- 腰帶 -->
+    <path d="M236 486 C274 502 366 502 404 486 L408 508 C366 524 274 524 232 508 Z" fill="#2e3f37" stroke="#202a24" stroke-width="1.8"/>
+    <path d="M238 492 C278 506 362 506 402 492" fill="none" stroke="#b69a64" stroke-width="1.2" opacity=".55"/>
+    <path d="M320 502 L320 522" stroke="#b69a64" stroke-width="1" opacity=".45"/>
+
+    <!-- 衣褶 -->
+    <g fill="none" stroke="#29352e" stroke-width="1.6" stroke-linecap="round" opacity=".66">
+      <path d="M230 408 C214 456 200 506 192 552"/>
+      <path d="M254 440 C238 490 226 542 224 590"/>
+      <path d="M410 408 C426 456 440 506 448 552"/>
+      <path d="M386 440 C402 490 414 542 416 590"/>
+      <path d="M198 594 C242 610 288 616 320 616"/>
+      <path d="M442 594 C398 610 352 616 320 616"/>
+      <path d="M256 614 C268 630 282 638 300 640"/>
+      <path d="M384 614 C372 630 358 638 340 640"/>
+    </g>
+    <g fill="none" stroke="#a3b1a4" stroke-width="1" stroke-linecap="round" opacity=".26">
+      <path d="M266 386 C252 432 240 478 232 526"/>
+      <path d="M374 386 C388 432 400 478 408 526"/>
+    </g>
+
+    <!-- 下襬雲紋 -->
+    <g fill="none" stroke="#c0a46d" stroke-width="1.25" stroke-linecap="round" opacity=".48">
+      <path d="M210 608 C220 596 236 596 244 606 C252 616 242 626 232 620 C224 616 226 606 234 606"/>
+      <path d="M430 608 C420 596 404 596 396 606 C388 616 398 626 408 620 C416 616 414 606 406 606"/>
+      <path d="M286 630 C294 622 306 622 312 630 C318 638 310 644 304 640"/>
+      <path d="M354 630 C346 622 334 622 328 630 C322 638 330 644 336 640"/>
+    </g>
+
+    <!-- 袖 -->
+    <path d="M246 374 C218 394 194 438 180 488 C172 516 182 548 210 552 C240 556 262 526 274 492 C282 468 288 440 300 420"
+          fill="url(#robeLight)" stroke="#2c332d" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M394 374 C422 394 446 438 460 488 C468 516 458 548 430 552 C400 556 378 526 366 492 C358 468 352 440 340 420"
+          fill="url(#robeLight)" stroke="#2c332d" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M196 480 C214 492 238 496 258 486" fill="none" stroke="#2c332d" stroke-width="1.3" opacity=".5"/>
+    <path d="M444 480 C426 492 402 496 382 486" fill="none" stroke="#2c332d" stroke-width="1.3" opacity=".5"/>
+    <path d="M204 530 C222 538 244 536 260 524" fill="none" stroke="#c0a46d" stroke-width="1" opacity=".32"/>
+    <path d="M436 530 C418 538 396 536 380 524" fill="none" stroke="#c0a46d" stroke-width="1" opacity=".32"/>
+  </g>
+
+  <!-- 頭頸 -->
+  <g filter="url(#rough)">
+    <path d="M298 310 L298 342 C298 352 342 352 342 342 L342 310 Z" fill="#c3a77e" stroke="#2c332d" stroke-width="2.2"/>
+    <path d="M284 298 C284 348 294 374 320 374 C346 374 356 348 356 298 Z" fill="url(#skin)" stroke="#2c332d" stroke-width="2.6"/>
+
+
+    <!-- 頭髮 -->
+    <path d="M276 242
+             C274 206 290 183 320 183
+             C350 183 366 206 364 242
+             C354 226 342 218 320 218
+             C298 218 286 226 276 242 Z"
+          fill="#29241f" stroke="#211d19" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M277 238 C278 212 294 194 320 194 C346 194 362 212 363 238" fill="none" stroke="#5b5147" stroke-width="1.1" opacity=".6"/>
+    <path d="M286 225 C298 215 308 212 320 212 C332 212 342 215 354 225" fill="none" stroke="#0f0d0b" stroke-width="5" opacity=".32"/>
+
+    <!-- 髮髻 -->
+    <ellipse cx="320" cy="169" rx="23" ry="14" fill="#29241f" stroke="#211d19" stroke-width="2"/>
+    <path d="M299 166 C308 158 332 158 341 166" fill="none" stroke="#5b5147" stroke-width="1.2" opacity=".5"/>
+    <path d="M288 171 L352 162" stroke="#b69a64" stroke-width="3.2" stroke-linecap="round"/>
+    <circle cx="288" cy="171" r="2.6" fill="#d4b87c"/>
+    <circle cx="352" cy="162" r="2.6" fill="#d4b87c"/>
+
+    <!-- 眉目 -->
+    <path d="M288 238 C296 232 306 233 312 238" fill="none" stroke="#3a3128" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M352 238 C344 232 334 233 328 238" fill="none" stroke="#3a3128" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M291 250 C299 250 309 250 315 250" fill="none" stroke="#2a251f" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M349 250 C341 250 331 250 325 250" fill="none" stroke="#2a251f" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M320 248 C317 256 316 262 320 266" fill="none" stroke="#8d7654" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M312 270 C316 272 324 272 328 270" fill="none" stroke="#6b4d3c" stroke-width="1.6" stroke-linecap="round"/>
+
+    <!-- 鬚眉 -->
+    <path d="M306 265 C298 269 290 269 284 264" fill="none" stroke="#3b342c" stroke-width="3" stroke-linecap="round"/>
+    <path d="M334 265 C342 269 350 269 356 264" fill="none" stroke="#3b342c" stroke-width="3" stroke-linecap="round"/>
+    <path d="M284 274
+             C282 300 290 328 302 344
+             C312 357 318 366 320 392
+             C322 366 328 357 338 344
+             C350 328 358 300 356 274
+             C344 290 333 296 320 296
+             C307 296 296 290 284 274 Z"
+          fill="#5e574c" stroke="#3a342d" stroke-width="2.4" stroke-linejoin="round"/>
+    <g fill="none" stroke="#8b8274" stroke-width="1" stroke-linecap="round" opacity=".7">
+      <path d="M296 292 C294 314 300 336 309 350"/>
+      <path d="M308 300 C306 322 312 344 318 358"/>
+      <path d="M344 292 C346 314 340 336 331 350"/>
+      <path d="M332 300 C334 322 328 344 322 358"/>
+      <path d="M320 304 L320 380" opacity=".45"/>
+    </g>
+    <path d="M284 274 C288 286 300 294 320 294 C340 294 352 286 356 274" fill="none" stroke="#3a342d" stroke-width="1.4" opacity=".5"/>
+
+    <!-- 面部受光 -->
+    <path d="M290 232 C296 220 308 216 320 216 C332 216 344 220 350 232 C340 246 332 252 320 252 C308 252 300 246 290 232 Z" fill="#f0dfc0" opacity=".22"/>
+  </g>
+
+  <!-- 手與卷軸 -->
+  <g transform="rotate(-2.5 320 468)" filter="url(#rough)">
+    <rect x="202" y="438" width="236" height="54" rx="4" fill="url(#wood)" stroke="#2b241c" stroke-width="2"/>
+    <rect x="216" y="443" width="208" height="44" rx="2" fill="url(#paper)" stroke="#5f4d34" stroke-width="1.4"/>
+    <rect x="224" y="449" width="192" height="32" fill="none" stroke="#8f7953" stroke-width=".8" opacity=".5"/>
+    <g fill="none" stroke="#6c5b3f" stroke-width=".9" opacity=".5" stroke-linecap="round">
+      <path d="M238 458 L314 458"/>
+      <path d="M238 464 L286 464"/>
+      <path d="M238 470 L330 470"/>
+      <path d="M344 458 L402 458"/>
+      <path d="M352 464 L402 464"/>
+      <path d="M336 470 L402 470"/>
+    </g>
+    <circle cx="208" cy="465" r="9" fill="#6f5236" stroke="#2b241c" stroke-width="1.6"/>
+    <circle cx="432" cy="465" r="9" fill="#6f5236" stroke="#2b241c" stroke-width="1.6"/>
+    <path d="M208 456 L208 474" stroke="#33271a" stroke-width="1.2"/>
+    <path d="M432 456 L432 474" stroke="#33271a" stroke-width="1.2"/>
+
+    <!-- 雙手 -->
+    <path d="M238 438 C230 426 246 418 258 426 C268 432 272 442 270 450 C262 456 246 452 238 446 Z"
+          fill="#d4ba92" stroke="#2c332d" stroke-width="1.8"/>
+    <path d="M402 438 C410 426 394 418 382 426 C372 432 368 442 370 450 C378 456 394 452 402 446 Z"
+          fill="#d4ba92" stroke="#2c332d" stroke-width="1.8"/>
+    <g fill="none" stroke="#8e7452" stroke-width="1" stroke-linecap="round" opacity=".8">
+      <path d="M244 431 C250 434 254 438 256 443"/>
+      <path d="M252 428 C258 432 262 437 264 442"/>
+      <path d="M396 431 C390 434 386 438 384 443"/>
+      <path d="M388 428 C382 432 378 437 376 442"/>
+    </g>
+  </g>
+
+  <!-- 衣袖覆手 -->
+  <path d="M214 438 C232 424 258 420 280 432 C268 450 250 462 228 462 C216 462 208 454 214 438 Z"
+        fill="url(#robeLight)" stroke="#2c332d" stroke-width="2.2" opacity=".98"/>
+  <path d="M426 438 C408 424 382 420 360 432 C372 450 390 462 412 462 C424 462 432 454 426 438 Z"
+        fill="url(#robeLight)" stroke="#2c332d" stroke-width="2.2" opacity=".98"/>
+  <path d="M226 430 C244 424 262 428 276 438" fill="none" stroke="#c0a46d" stroke-width="1" opacity=".3"/>
+  <path d="M414 430 C396 424 378 428 364 438" fill="none" stroke="#c0a46d" stroke-width="1" opacity=".3"/>
+
+  <!-- 衣紋細節 -->
+  <g fill="none" stroke="#a8b5a9" stroke-width=".9" opacity=".18">
+    <path d="M320 472 C304 500 300 540 304 586"/>
+    <path d="M336 472 C352 500 356 540 352 586"/>
+  </g>
+
+  <!-- 印章 -->
+  <g transform="translate(452 552) rotate(-3)">
+    <rect width="38" height="38" fill="#9d3b2f" opacity=".9"/>
+    <rect x="3" y="3" width="32" height="32" fill="none" stroke="#f0dfc1" stroke-width=".9" opacity=".7"/>
+    <text x="19" y="17" text-anchor="middle" fill="#f4e5ca" font-family="KaiTi, STKaiti, serif" font-size="11">孟</text>
+    <text x="19" y="31" text-anchor="middle" fill="#f4e5ca" font-family="KaiTi, STKaiti, serif" font-size="11">軻</text>
+  </g>
+</svg>
