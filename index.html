@@ -28,6 +28,7 @@
       <button class="lang-toggle" id="langToggle" type="button" aria-label="切換繁體字與簡體字" aria-pressed="false">
         <span data-lang="trad">繁</span><i aria-hidden="true"></i><span data-lang="simp">簡</span>
       </button>
+      <button class="text-btn" id="libraryBtn" type="button">解讀庫</button>
       <button class="text-btn" id="aboutBtn" type="button">凡例</button>
       <button class="text-btn top-shelf-btn" id="shelfBtn" type="button">書架</button>
     </div>
@@ -121,6 +122,50 @@
       <footer class="shelf-footer">
         <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>七</span>
       </footer>
+    </section>
+
+    <!-- 解讀庫 -->
+    <section class="view library-view" id="libraryView" data-view="library" aria-label="歷代解讀庫">
+      <div class="library-head">
+        <p class="eyebrow">全書 · 六代 · 章級</p>
+        <h2>歷代解讀庫</h2>
+        <p class="library-intro">將七篇二百六十章的全部章級解讀匯於一庫。可按朝代、篇卷、作者、出處、學派或關鍵詞檢索，再回到原章對讀。</p>
+        <div class="library-stats">
+          <div><b id="libStatEntries">—</b><span>條解讀</span></div>
+          <div><b id="libStatChapters">—</b><span>章</span></div>
+          <div><b>6</b><span>個時代段</span></div>
+        </div>
+      </div>
+
+      <div class="library-workbench">
+        <div class="library-toolbar">
+          <label class="library-search">
+            <span aria-hidden="true">檢</span>
+            <input id="librarySearch" type="search" placeholder="檢索作者、出處、學派、章句或關鍵詞…" autocomplete="off" aria-label="檢索全部解讀">
+          </label>
+          <label class="library-select-wrap">
+            <span>篇卷</span>
+            <select id="libraryVolume" aria-label="按篇卷篩選">
+              <option value="all">全部七篇</option>
+            </select>
+          </label>
+          <button class="library-clear" id="libraryClear" type="button">清除條件</button>
+        </div>
+
+        <div class="library-eras" id="libraryEras" role="group" aria-label="按朝代篩選"></div>
+
+        <div class="library-result-head">
+          <p><b id="libraryCount">0</b> 條結果</p>
+          <p id="libraryFilterNote">按章節與時代排列</p>
+        </div>
+
+        <div class="library-grid" id="libraryList"></div>
+
+        <div class="library-more-wrap">
+          <button class="library-more" id="libraryMore" type="button" hidden>載入更多</button>
+          <p class="library-end" id="libraryEnd" hidden>已顯示全部</p>
+        </div>
+      </div>
     </section>
 
     <!-- 第三級：開卷 -->
