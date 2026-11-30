@@ -12,9 +12,21 @@
   const ERA_ORDER = ERAS.map(e => e.id);
   const VOLUME_BY_ID = Object.fromEntries(M.volumes.map(v => [v.id, v]));
   const CHAPTER_BY_ID = Object.fromEntries(M.chapters.map(c => [c.id, c]));
+  const PART_ORDER = { '上': 0, '下': 1 };
   const ALL_ENTRIES = new Map();
   M.chapters.forEach(c => c.entries.forEach(e => ALL_ENTRIES.set(e.id, { ...e, chapter: c })));
-  const PART_ORDER = { '上': 0, '下': 1 };
+  const VOLUME_ORDER = Object.fromEntries(M.volumes.map((v, i) => [v.id, i]));
+  const LIBRARY_ENTRIES = [...ALL_ENTRIES.values()].sort((a, b) => {
+    const va = VOLUME_ORDER[a.chapter.volume] ?? 99;
+    const vb = VOLUME_ORDER[b.chapter.volume] ?? 99;
+    if (va !== vb) return va - vb;
+    if (a.chapter.part !== b.chapter.part) return (PART_ORDER[a.chapter.part] ?? 9) - (PART_ORDER[b.chapter.part] ?? 9);
+    if (a.chapter.number !== b.chapter.number) return a.chapter.number - b.chapter.number;
+    const ea = ERA_ORDER.indexOf(a.era);
+    const eb = ERA_ORDER.indexOf(b.era);
+    if (ea !== eb) return ea - eb;
+    return a.author.localeCompare(b.author, 'zh-Hant');
+  });
   const CHAPTERS_BY_VOLUME = Object.fromEntries(M.volumes.map(v => [
     v.id,
     M.chapters
@@ -98,7 +110,12 @@
     lastReport: null,
     aiTimer: null,
     lang: (readStoredLang() === 'simp' ? 'simp' : 'trad'),
-    sound: readStoredSound()
+    sound: readStoredSound(),
+    libraryEra: 'all',
+    libraryVolume: 'all',
+    libraryQuery: '',
+    libraryLimit: 24,
+    pendingEra: null
   };
 
   let toastTimer = null;
@@ -292,6 +309,10 @@
       search.value = '';
       filterChapters();
     }
+    if (state.libraryQuery) {
+      state.libraryQuery = '';
+      if ($('#librarySearch')) $('#librarySearch').value = '';
+    }
   }
 
   function applyInitialLanguage() {
@@ -457,6 +478,10 @@
       showShelf();
       return;
     }
+    if (raw === 'library') {
+      showLibrary();
+      return;
+    }
     showCover();
   }
 
@@ -481,6 +506,8 @@
       const ch = chapterOf(state.chapterId);
       const v = volumeOfChapter(ch);
       items = ['書架', v.no + ' ' + v.title, ch.part + ' ' + ch.label];
+    } else if (state.view === 'library') {
+      items = ['封面', '解讀庫'];
     }
     $('#crumb').innerHTML = items.map((item, i) =>
       `<span data-crumb${i === items.length - 1 ? ' aria-current="page"' : ''}>${esc(item)}</span>`
@@ -524,11 +551,21 @@
       state.eraId = ERAS.find(era => eraEntries(ch, era.id).length)?.id || 'preqin';
       state.focus = 'general';
     }
+    if (state.pendingEra) {
+      if (eraEntries(ch, state.pendingEra).length) state.eraId = state.pendingEra;
+      state.pendingEra = null;
+    }
     if (!state.eraId || !eraEntries(ch, state.eraId).length) {
       state.eraId = ERAS.find(era => eraEntries(ch, era.id).length)?.id || 'preqin';
     }
     renderReading(ch);
     setView('reading');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  function showLibrary() {
+    setView('library');
+    renderLibrary();
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
@@ -648,6 +685,111 @@
     $('#shelfInstruction').classList.remove('is-quiet');
     $$('.book').forEach(book => book.classList.remove('is-chosen'));
     updateCrumb();
+  }
+
+  /* ------------------------------------------------------------
+     全書解讀庫
+     ------------------------------------------------------------ */
+
+  function libraryFiltered() {
+    const rawQuery = state.libraryQuery.trim().toLowerCase();
+    const querySimp = toSimp ? toSimp(rawQuery).toLowerCase() : rawQuery;
+    const queryTrad = toTrad ? toTrad(rawQuery).toLowerCase() : rawQuery;
+    return LIBRARY_ENTRIES.filter(entry => {
+      if (state.libraryEra !== 'all' && entry.era !== state.libraryEra) return false;
+      if (state.libraryVolume !== 'all' && entry.chapter.volume !== state.libraryVolume) return false;
+      if (!rawQuery) return true;
+      const haystack = [
+        entry.author, entry.work, entry.school, entry.stance, entry.summary, entry.method,
+        ...(entry.keywords || []),
+        entry.chapter.title, entry.chapter.theme, entry.chapter.passage
+      ].join(' ').toLowerCase();
+      return haystack.includes(rawQuery) || haystack.includes(querySimp) || haystack.includes(queryTrad);
+    });
+  }
+
+  function buildLibraryControls() {
+    if ($('#libraryEras').children.length) return;
+    const eraButtons = [{ id: 'all', name: '全部', count: LIBRARY_ENTRIES.length }]
+      .concat(ERAS.map(era => ({
+        id: era.id,
+        name: era.name,
+        count: LIBRARY_ENTRIES.filter(entry => entry.era === era.id).length
+      })));
+    $('#libraryEras').innerHTML = eraButtons.map(era => `
+      <button class="library-era-btn" type="button" data-library-era="${esc(era.id)}">
+        ${esc(era.name)}<b>${era.count}</b>
+      </button>`).join('');
+    $('#libraryVolume').innerHTML = '<option value="all">全部七篇</option>' + M.volumes.map(v => {
+      const count = LIBRARY_ENTRIES.filter(entry => entry.chapter.volume === v.id).length;
+      return `<option value="${esc(v.id)}">${esc(v.no + ' ' + v.title)}（${count}）</option>`;
+    }).join('');
+    $('#libStatEntries').textContent = LIBRARY_ENTRIES.length.toLocaleString('en-US');
+    $('#libStatChapters').textContent = M.chapters.length.toLocaleString('en-US');
+  }
+
+  function syncLibraryControls() {
+    $$('#libraryEras [data-library-era]').forEach(btn => {
+      btn.classList.toggle('is-active', btn.dataset.libraryEra === state.libraryEra);
+    });
+    if ($('#libraryVolume').value !== state.libraryVolume) $('#libraryVolume').value = state.libraryVolume;
+  }
+
+  function renderLibraryCard(entry) {
+    const era = ERA_BY_ID[entry.era];
+    const volume = volumeOfChapter(entry.chapter);
+    return `
+      <article class="lib-card">
+        <div class="lib-card-top">
+          <span class="lib-era-tag">${esc(era.name)}</span>
+          <button class="lib-chapter-link" type="button" data-lib-entry="${esc(entry.id)}" title="前往章頁">${esc(volume.no)} · ${esc(entry.chapter.title)}</button>
+        </div>
+        <h3 class="lib-author">${esc(entry.author)}</h3>
+        <p class="lib-work">${esc(entry.work)}</p>
+        <p class="lib-school">${esc(entry.school)}</p>
+        <p class="lib-summary">${esc(entry.summary)}</p>
+        <div class="lib-foot">
+          <div class="lib-keywords">${(entry.keywords || []).slice(0, 3).map(k => `<span class="lib-keyword">${esc(k)}</span>`).join('')}</div>
+          <button class="lib-open" type="button" data-lib-entry="${esc(entry.id)}">展卷 →</button>
+        </div>
+      </article>`;
+  }
+
+  function renderLibrary() {
+    buildLibraryControls();
+    syncLibraryControls();
+    const filtered = libraryFiltered();
+    const shown = filtered.slice(0, state.libraryLimit);
+    $('#libraryCount').textContent = filtered.length.toLocaleString('en-US');
+    const bits = [];
+    if (state.libraryEra !== 'all') bits.push(eraName(state.libraryEra));
+    if (state.libraryVolume !== 'all' && VOLUME_BY_ID[state.libraryVolume]) bits.push(VOLUME_BY_ID[state.libraryVolume].no + ' ' + VOLUME_BY_ID[state.libraryVolume].title);
+    bits.push('按章節與時代');
+    $('#libraryFilterNote').textContent = bits.join(' · ');
+    if (!filtered.length) {
+      $('#libraryList').innerHTML = '<div class="library-empty">沒有符合條件的解讀，請放寬檢索詞或清除篩選。</div>';
+    } else {
+      $('#libraryList').innerHTML = shown.map(renderLibraryCard).join('');
+    }
+    const hasMore = filtered.length > state.libraryLimit;
+    $('#libraryMore').hidden = !hasMore;
+    $('#libraryEnd').hidden = filtered.length === 0 || hasMore;
+  }
+
+  function openLibraryEntry(id) {
+    const entry = ALL_ENTRIES.get(id);
+    if (!entry) return;
+    state.pendingEra = entry.era;
+    navigate('chapter/' + entry.chapter.id);
+  }
+
+  function resetLibraryFilters() {
+    state.libraryEra = 'all';
+    state.libraryVolume = 'all';
+    state.libraryQuery = '';
+    state.libraryLimit = 24;
+    $('#librarySearch').value = '';
+    renderLibrary();
   }
 
   /* ------------------------------------------------------------
@@ -1488,6 +1630,7 @@
   function bindEvents() {
     $('#enterBtn').addEventListener('click', () => navigate('shelf'));
     $('#shelfBtn').addEventListener('click', () => navigate('shelf'));
+    $('#libraryBtn').addEventListener('click', () => navigate('library'));
     $('#backToShelf').addEventListener('click', () => navigate('shelf'));
     $('#soundToggle').addEventListener('click', () => {
       state.sound = !state.sound;
@@ -1514,6 +1657,38 @@
       if (card) navigate('chapter/' + card.dataset.chapter);
     });
     $('#chapterSearch').addEventListener('input', filterChapters);
+
+    $('#librarySearch').addEventListener('input', event => {
+      state.libraryQuery = event.target.value;
+      state.libraryLimit = 24;
+      renderLibrary();
+    });
+    $('#libraryVolume').addEventListener('change', event => {
+      state.libraryVolume = event.target.value;
+      state.libraryLimit = 24;
+      renderLibrary();
+    });
+    $('#libraryEras').addEventListener('click', event => {
+      const btn = event.target.closest('[data-library-era]');
+      if (!btn) return;
+      playPaperSound('tick');
+      state.libraryEra = btn.dataset.libraryEra;
+      state.libraryLimit = 24;
+      renderLibrary();
+    });
+    $('#libraryList').addEventListener('click', event => {
+      const trigger = event.target.closest('[data-lib-entry]');
+      if (trigger) openLibraryEntry(trigger.dataset.libEntry);
+    });
+    $('#libraryMore').addEventListener('click', () => {
+      playPaperSound('tick');
+      state.libraryLimit += 24;
+      renderLibrary();
+    });
+    $('#libraryClear').addEventListener('click', () => {
+      playPaperSound('flip');
+      resetLibraryFilters();
+    });
 
     $('#eraToc').addEventListener('click', event => {
       const row = event.target.closest('[data-era]');
