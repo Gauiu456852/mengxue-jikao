@@ -82,7 +82,7 @@
     <!-- 第二級：書架 -->
     <section class="view shelf-view" id="shelfView" data-view="shelf" aria-label="書架">
       <div class="shelf-heading">
-        <p class="eyebrow">七篇 · 十四卷 · 二百六十章</p>
+        <p class="eyebrow">七篇 · 十四卷 · 二百六十章 · <span id="shelfEntryTotal">—</span> 條解讀</p>
         <h2>擇卷登架</h2>
         <p class="shelf-intro">《孟子》七篇，每篇分上下，共二百六十章。取一函，覽其全章，再入六代注疏。</p>
       </div>
@@ -133,6 +133,7 @@
         <div class="library-stats">
           <div><b id="libStatEntries">—</b><span>條解讀</span></div>
           <div><b id="libStatChapters">—</b><span>章</span></div>
+          <div><b id="libStatAuthors">—</b><span>位解讀者</span></div>
           <div><b>6</b><span>個時代段</span></div>
         </div>
       </div>
@@ -142,6 +143,12 @@
           <label class="library-search">
             <span aria-hidden="true">檢</span>
             <input id="librarySearch" type="search" placeholder="檢索作者、出處、學派、章句或關鍵詞…" autocomplete="off" aria-label="檢索全部解讀">
+          </label>
+          <label class="library-select-wrap">
+            <span>解讀者</span>
+            <select id="libraryAuthor" aria-label="按解讀者篩選">
+              <option value="all">全部解讀者</option>
+            </select>
           </label>
           <label class="library-select-wrap">
             <span>篇卷</span>
