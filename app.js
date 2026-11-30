@@ -27,6 +27,16 @@
     if (ea !== eb) return ea - eb;
     return a.author.localeCompare(b.author, 'zh-Hant');
   });
+  const AUTHOR_STATS = new Map();
+  LIBRARY_ENTRIES.forEach(entry => {
+    if (!AUTHOR_STATS.has(entry.author)) {
+      AUTHOR_STATS.set(entry.author, { count: 0, books: new Set(), eras: new Set() });
+    }
+    const stat = AUTHOR_STATS.get(entry.author);
+    stat.count += 1;
+    stat.books.add(entry.chapter.volume);
+    stat.eras.add(entry.era);
+  });
   const CHAPTERS_BY_VOLUME = Object.fromEntries(M.volumes.map(v => [
     v.id,
     M.chapters
@@ -113,6 +123,7 @@
     sound: readStoredSound(),
     libraryEra: 'all',
     libraryVolume: 'all',
+    libraryAuthor: 'all',
     libraryQuery: '',
     libraryLimit: 24,
     pendingEra: null
@@ -585,11 +596,14 @@
           <span class="book-cap">${esc(v.no)}</span>
           <span class="book-title">${esc(v.title)}</span>
           <span class="book-sub">${esc(v.theme)}</span>
+          <span class="book-count">${chapters.length} 章 · ${count} 條</span>
           <span class="book-seal">${esc(v.numeral)}</span>
           <span class="book-tag">孟學輯考</span>
         </button>`;
     }).join('');
     $('#shelfBooks').innerHTML = html;
+    const totalEntries = M.chapters.reduce((sum, ch) => sum + ch.entries.length, 0);
+    if ($('#shelfEntryTotal')) $('#shelfEntryTotal').textContent = totalEntries.toLocaleString('en-US');
   }
 
   function markChosenBook(id) {
@@ -698,6 +712,7 @@
     return LIBRARY_ENTRIES.filter(entry => {
       if (state.libraryEra !== 'all' && entry.era !== state.libraryEra) return false;
       if (state.libraryVolume !== 'all' && entry.chapter.volume !== state.libraryVolume) return false;
+      if (state.libraryAuthor !== 'all' && entry.author !== state.libraryAuthor) return false;
       if (!rawQuery) return true;
       const haystack = [
         entry.author, entry.work, entry.school, entry.stance, entry.summary, entry.method,
@@ -724,8 +739,13 @@
       const count = LIBRARY_ENTRIES.filter(entry => entry.chapter.volume === v.id).length;
       return `<option value="${esc(v.id)}">${esc(v.no + ' ' + v.title)}（${count}）</option>`;
     }).join('');
+    const authors = [...AUTHOR_STATS.entries()].sort((a, b) => b[1].count - a[1].count || a[0].localeCompare(b[0], 'zh-Hant'));
+    $('#libraryAuthor').innerHTML = '<option value="all">全部解讀者</option>' + authors.map(([name, stat]) =>
+      `<option value="${esc(name)}">${esc(name)}（${stat.count}）</option>`
+    ).join('');
     $('#libStatEntries').textContent = LIBRARY_ENTRIES.length.toLocaleString('en-US');
     $('#libStatChapters').textContent = M.chapters.length.toLocaleString('en-US');
+    $('#libStatAuthors').textContent = AUTHOR_STATS.size.toLocaleString('en-US');
   }
 
   function syncLibraryControls() {
@@ -733,6 +753,7 @@
       btn.classList.toggle('is-active', btn.dataset.libraryEra === state.libraryEra);
     });
     if ($('#libraryVolume').value !== state.libraryVolume) $('#libraryVolume').value = state.libraryVolume;
+    if ($('#libraryAuthor').value !== state.libraryAuthor) $('#libraryAuthor').value = state.libraryAuthor;
   }
 
   function renderLibraryCard(entry) {
@@ -762,6 +783,10 @@
     const shown = filtered.slice(0, state.libraryLimit);
     $('#libraryCount').textContent = filtered.length.toLocaleString('en-US');
     const bits = [];
+    if (state.libraryAuthor !== 'all' && AUTHOR_STATS.has(state.libraryAuthor)) {
+      const stat = AUTHOR_STATS.get(state.libraryAuthor);
+      bits.push(`${state.libraryAuthor} · ${stat.books.size} 篇`);
+    }
     if (state.libraryEra !== 'all') bits.push(eraName(state.libraryEra));
     if (state.libraryVolume !== 'all' && VOLUME_BY_ID[state.libraryVolume]) bits.push(VOLUME_BY_ID[state.libraryVolume].no + ' ' + VOLUME_BY_ID[state.libraryVolume].title);
     bits.push('按章節與時代');
@@ -786,6 +811,7 @@
   function resetLibraryFilters() {
     state.libraryEra = 'all';
     state.libraryVolume = 'all';
+    state.libraryAuthor = 'all';
     state.libraryQuery = '';
     state.libraryLimit = 24;
     $('#librarySearch').value = '';
@@ -1665,6 +1691,11 @@
     });
     $('#libraryVolume').addEventListener('change', event => {
       state.libraryVolume = event.target.value;
+      state.libraryLimit = 24;
+      renderLibrary();
+    });
+    $('#libraryAuthor').addEventListener('change', event => {
+      state.libraryAuthor = event.target.value;
       state.libraryLimit = 24;
       renderLibrary();
     });
