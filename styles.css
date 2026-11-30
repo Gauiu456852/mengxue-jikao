@@ -659,6 +659,15 @@ body:not([data-view="cover"]) .topbar {
   height: 76px;
   overflow: hidden;
 }
+.book-count {
+  margin-top: 4px;
+  color: rgba(245, 232, 205, .56);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 7px;
+  line-height: 1.4;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
 .book-seal {
   width: 23px;
   height: 23px;
@@ -1136,6 +1145,7 @@ html.lang-pending body { visibility: hidden; }
   align-items: center;
   gap: 8px;
   flex: 0 0 auto;
+  width: 168px;
   border: 1px solid rgba(83, 63, 37, .16);
   background: rgba(255, 253, 247, .5);
   padding: 0 10px;
@@ -1150,6 +1160,8 @@ html.lang-pending body { visibility: hidden; }
   font-family: var(--serif);
   font-size: 11px;
   padding: 10px 17px 10px 0;
+  width: 100%;
+  min-width: 0;
   cursor: pointer;
 }
 .library-clear {
@@ -2387,7 +2399,7 @@ html.lang-pending body { visibility: hidden; }
   .library-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .library-toolbar { flex-wrap: wrap; }
   .library-search { flex: 1 1 100%; }
-  .library-select-wrap { flex: 1 1 180px; justify-content: space-between; }
+  .library-select-wrap { flex: 1 1 180px; width: auto; justify-content: space-between; }
   .library-clear { flex: 0 0 auto; }
   .cover-inner { padding-top: 78px; }
   .cover-vertical { display: none; }
