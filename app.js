@@ -13,6 +13,15 @@
   const VOLUME_BY_ID = Object.fromEntries(M.volumes.map(v => [v.id, v]));
   const CHAPTER_BY_ID = Object.fromEntries(M.chapters.map(c => [c.id, c]));
   const PART_ORDER = { '上': 0, '下': 1 };
+  const USER_ENTRY_KEY = 'mx-user-entries-v1';
+  const USER_ENTRY_MAP = new Map();
+  readUserEntries().forEach(raw => {
+    const ch = CHAPTER_BY_ID[raw.chapterId];
+    if (!ch || !raw.quote) return;
+    const entry = normalizeUserEntry(raw, ch);
+    ch.entries.push(entry);
+    USER_ENTRY_MAP.set(entry.id, entry);
+  });
   const ALL_ENTRIES = new Map();
   M.chapters.forEach(c => c.entries.forEach(e => ALL_ENTRIES.set(e.id, { ...e, chapter: c })));
   const VOLUME_ORDER = Object.fromEntries(M.volumes.map((v, i) => [v.id, i]));
@@ -108,6 +117,67 @@
     }
   }
 
+  function readUserEntries() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(USER_ENTRY_KEY) || '[]');
+      return Array.isArray(raw) ? raw : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function writeUserEntries(list) {
+    try {
+      localStorage.setItem(USER_ENTRY_KEY, JSON.stringify(list));
+    } catch (e) {
+      /* 隱私模式下可能無法儲存 */
+    }
+  }
+
+  function normalizeUserEntry(raw, chapter) {
+    const era = ERA_BY_ID[raw.era] ? raw.era : ERA_ORDER[0];
+    const lens = { philology: 50, metaphysics: 50, politics: 50, mind: 50, critique: 50, modern: 50 };
+    return {
+      id: raw.id || `user-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      chapterId: chapter.id,
+      era,
+      author: String(raw.author || '').trim(),
+      work: String(raw.work || '').trim() || '使用者自注',
+      school: String(raw.school || '').trim() || '本地自注',
+      stance: String(raw.stance || '').trim() || '我的解讀',
+      quote: String(raw.quote || '').trim(),
+      trans: String(raw.trans || '').trim(),
+      summary: String(raw.summary || '').trim() || '使用者自注，尚未填寫摘要。',
+      method: String(raw.method || '').trim() || '使用者自注',
+      keywords: Array.isArray(raw.keywords)
+        ? raw.keywords.map(k => String(k).trim()).filter(Boolean).slice(0, 8)
+        : String(raw.keywords || '').split(/[，,、;；\s]+/).map(k => k.trim()).filter(Boolean).slice(0, 8),
+      lens: raw.lens && typeof raw.lens === 'object' ? raw.lens : lens,
+      isUser: true,
+      createdAt: raw.createdAt || Date.now()
+    };
+  }
+
+  function persistUserEntries() {
+    const list = [...USER_ENTRY_MAP.values()].map(entry => ({
+      id: entry.id,
+      chapterId: entry.chapterId,
+      era: entry.era,
+      author: entry.author,
+      work: entry.work,
+      school: entry.school,
+      stance: entry.stance,
+      quote: entry.quote,
+      trans: entry.trans,
+      summary: entry.summary,
+      method: entry.method,
+      keywords: entry.keywords,
+      lens: entry.lens,
+      createdAt: entry.createdAt
+    }));
+    writeUserEntries(list);
+  }
+
   const state = {
     view: 'cover',
     volumeId: null,
@@ -126,7 +196,8 @@
     libraryAuthor: 'all',
     libraryQuery: '',
     libraryLimit: 24,
-    pendingEra: null
+    pendingEra: null,
+    userEditingId: null
   };
 
   let toastTimer = null;
@@ -705,6 +776,42 @@
      全書解讀庫
      ------------------------------------------------------------ */
 
+  function rebuildDerivedData() {
+    ALL_ENTRIES.clear();
+    M.chapters.forEach(c => c.entries.forEach(e => ALL_ENTRIES.set(e.id, { ...e, chapter: c })));
+    const sorted = [...ALL_ENTRIES.values()].sort((a, b) => {
+      const va = VOLUME_ORDER[a.chapter.volume] ?? 99;
+      const vb = VOLUME_ORDER[b.chapter.volume] ?? 99;
+      if (va !== vb) return va - vb;
+      if (a.chapter.part !== b.chapter.part) return (PART_ORDER[a.chapter.part] ?? 9) - (PART_ORDER[b.chapter.part] ?? 9);
+      if (a.chapter.number !== b.chapter.number) return a.chapter.number - b.chapter.number;
+      const ea = ERA_ORDER.indexOf(a.era);
+      const eb = ERA_ORDER.indexOf(b.era);
+      if (ea !== eb) return ea - eb;
+      return a.author.localeCompare(b.author, 'zh-Hant');
+    });
+    LIBRARY_ENTRIES.length = 0;
+    sorted.forEach(entry => LIBRARY_ENTRIES.push(entry));
+    AUTHOR_STATS.clear();
+    LIBRARY_ENTRIES.forEach(entry => {
+      if (!AUTHOR_STATS.has(entry.author)) {
+        AUTHOR_STATS.set(entry.author, { count: 0, books: new Set(), eras: new Set() });
+      }
+      const stat = AUTHOR_STATS.get(entry.author);
+      stat.count += 1;
+      stat.books.add(entry.chapter.volume);
+      stat.eras.add(entry.era);
+    });
+    // 重建篩選器，令新增／刪除後的人數與計數同步
+    if ($('#libraryEras') && $('#libraryEras').children.length) {
+      $('#libraryEras').innerHTML = '';
+      $('#libraryAuthor').innerHTML = '';
+      $('#libraryVolume').innerHTML = '';
+      buildLibraryControls();
+      syncLibraryControls();
+    }
+  }
+
   function libraryFiltered() {
     const rawQuery = state.libraryQuery.trim().toLowerCase();
     const querySimp = toSimp ? toSimp(rawQuery).toLowerCase() : rawQuery;
@@ -763,6 +870,7 @@
       <article class="lib-card">
         <div class="lib-card-top">
           <span class="lib-era-tag">${esc(era.name)}</span>
+          ${entry.isUser ? '<span class="lib-user-badge">我的</span>' : ''}
           <button class="lib-chapter-link" type="button" data-lib-entry="${esc(entry.id)}" title="前往章頁">${esc(volume.no)} · ${esc(entry.chapter.title)}</button>
         </div>
         <h3 class="lib-author">${esc(entry.author)}</h3>
@@ -909,43 +1017,42 @@
     return out.length > limit ? out.slice(0, limit) + '…' : out;
   }
 
-  function chapterQuoteExcerpt(ch) {
-    if (!ch._quoteExcerpt) ch._quoteExcerpt = excerptText(ch.passage, 98);
-    return ch._quoteExcerpt;
-  }
-
-  function chapterTransExcerpt(ch) {
-    if (!ch._transExcerpt) ch._transExcerpt = excerptText(ch.passageTrans, 98);
-    return ch._transExcerpt;
-  }
-
   function renderEntryCard(ch, entry, index) {
     const selected = state.selected.includes(entry.id);
-    const hasCommentaryQuote = Boolean(entry.quote);
-    const shownQuote = hasCommentaryQuote ? entry.quote : chapterQuoteExcerpt(ch);
-    const shownTrans = hasCommentaryQuote ? entry.trans : chapterTransExcerpt(ch);
-    const quoteLabel = hasCommentaryQuote ? '注文節錄' : '章句原文';
-    const quote = `<blockquote class="entry-quote">
-           <span class="entry-quote-label">${quoteLabel}</span>${esc(shownQuote)}
+    const isUser = Boolean(entry.isUser);
+    const quote = entry.quote
+      ? `<blockquote class="entry-quote">
+           <span class="entry-quote-label">注文原文</span>${esc(entry.quote)}
          </blockquote>
-         ${shownTrans ? `<p class="entry-trans"><b>今譯</b>${esc(shownTrans)}</p>` : ''}`;
+         ${entry.trans ? `<details class="entry-trans-details">
+           <summary>今譯</summary>
+           <p>${esc(entry.trans)}</p>
+         </details>` : ''}`
+      : `<div class="entry-noquote">
+           <b>編者撮述</b>
+           <span>暫無原書逐章節錄；如掌握原書文字，可點「增注」補入。</span>
+         </div>`;
     return `
-      <article class="entry-card${selected ? ' is-selected' : ''}" data-entry="${esc(entry.id)}" style="--i:${index}">
+      <article class="entry-card${selected ? ' is-selected' : ''}${isUser ? ' is-user-entry' : ''}" data-entry="${esc(entry.id)}" style="--i:${index}">
         <div class="entry-head">
           <div class="entry-person">
             <div class="entry-name-line">
               <h4 class="entry-name">${esc(entry.author)}</h4>
+              ${isUser ? '<span class="entry-user-badge">我的解讀</span>' : ''}
               <span class="entry-stance">${esc(entry.stance)}</span>
             </div>
             <p class="entry-work">${esc(entry.work)}</p>
             <p class="entry-school">${esc(entry.school)}</p>
           </div>
-          <button class="add-btn" type="button" data-add="${esc(entry.id)}" aria-pressed="${selected}">
-            ${selected ? '已入箋' : '加入對讀'}
-          </button>
+          <div class="entry-head-actions">
+            ${isUser ? `<button class="entry-user-action" type="button" data-user-edit="${esc(entry.id)}">編輯</button>
+            <button class="entry-user-action is-danger" type="button" data-user-delete="${esc(entry.id)}">刪除</button>` : ''}
+            <button class="add-btn" type="button" data-add="${esc(entry.id)}" aria-pressed="${selected}">
+              ${selected ? '已入箋' : '加入對讀'}
+            </button>
+          </div>
         </div>
         ${quote}
-        ${entry.quote ? '' : '<span class="entry-source-type">編者撮述</span>'}
         <p class="entry-summary">${esc(entry.summary)}</p>
         <p class="entry-method"><b>方法</b> · ${esc(entry.method)}</p>
         <div class="entry-foot">
@@ -1127,9 +1234,142 @@
     if (lastFocused && lastFocused.focus) lastFocused.focus();
   }
 
+  /* ------------------------------------------------------------
+     我的解讀（只存本機）
+     ------------------------------------------------------------ */
+
+  function ensureUserEraOptions() {
+    const select = $('#userEra');
+    if (select.children.length) return;
+    select.innerHTML = ERAS.map(era => `<option value="${esc(era.id)}">${esc(era.name)}</option>`).join('');
+  }
+
+  function openUserEntry(entryId = null) {
+    if (!state.chapterId) return;
+    ensureUserEraOptions();
+    const currentChapter = chapterOf(state.chapterId);
+    const entry = entryId ? USER_ENTRY_MAP.get(entryId) : null;
+    const chapter = entry ? chapterOf(entry.chapterId) : currentChapter;
+    if (!chapter) return;
+    const volume = volumeOfChapter(chapter);
+    state.userEditingId = entry ? entry.id : null;
+    lastFocused = document.activeElement;
+    $('#userTitle').textContent = entry ? '編輯我的解讀' : '添加我的解讀';
+    $('#userEntryId').value = entry ? entry.id : '';
+    $('#userChapterLabel').textContent = `${volume.no} · ${volume.title} · ${chapter.label}`;
+    $('#userEraLabel').textContent = entry ? `原屬：${eraName(entry.era)}` : `當前：${eraName(state.eraId)}`;
+    $('#userAuthor').value = entry ? entry.author : '';
+    $('#userWork').value = entry ? entry.work : '';
+    $('#userSchool').value = entry ? entry.school : '';
+    $('#userEra').value = entry ? entry.era : (state.eraId || ERA_ORDER[0]);
+    $('#userQuote').value = entry ? entry.quote : '';
+    $('#userTrans').value = entry ? entry.trans : '';
+    $('#userSummary').value = entry ? entry.summary : '';
+    $('#userKeywords').value = entry ? entry.keywords.join('、') : '';
+    const modal = $('#userModal');
+    const scrim = $('#userScrim');
+    scrim.hidden = false;
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden', 'false');
+    requestAnimationFrame(() => scrim.classList.add('is-visible'));
+    document.body.classList.add('is-modal-open');
+    setTimeout(() => $('#userAuthor').focus(), 120);
+  }
+
+  function closeUserEntry() {
+    const modal = $('#userModal');
+    if (!modal.classList.contains('is-open')) return;
+    playPaperSound('flip');
+    const scrim = $('#userScrim');
+    modal.classList.remove('is-open');
+    modal.setAttribute('aria-hidden', 'true');
+    scrim.classList.remove('is-visible');
+    setTimeout(() => { scrim.hidden = true; }, 320);
+    document.body.classList.remove('is-modal-open');
+    state.userEditingId = null;
+    if (lastFocused && lastFocused.focus) lastFocused.focus();
+  }
+
+  function refreshAfterUserChange(chapter, eraId) {
+    rebuildDerivedData();
+    if (state.view === 'library') renderLibrary();
+    else if (state.view === 'shelf') renderShelf();
+    if (state.chapterId) {
+      const current = chapterOf(state.chapterId);
+      if (current) {
+        if (eraId && eraEntries(current, eraId).length) state.eraId = eraId;
+        renderEra(current, state.eraId || ERA_ORDER[0]);
+      }
+    }
+  }
+
+  function saveUserEntry(event) {
+    event.preventDefault();
+    const author = $('#userAuthor').value.trim();
+    const work = $('#userWork').value.trim();
+    const quote = $('#userQuote').value.trim();
+    if (!author || !work || !quote) {
+      toast('請填寫解讀者、出處與注解原文');
+      (!author ? $('#userAuthor') : !work ? $('#userWork') : $('#userQuote')).focus();
+      return;
+    }
+    const editing = state.userEditingId ? USER_ENTRY_MAP.get(state.userEditingId) : null;
+    const chapter = editing ? chapterOf(editing.chapterId) : chapterOf(state.chapterId);
+    if (!chapter) return;
+    const raw = {
+      id: editing ? editing.id : undefined,
+      chapterId: chapter.id,
+      era: $('#userEra').value,
+      author,
+      work,
+      school: $('#userSchool').value.trim(),
+      stance: editing ? editing.stance : '我的解讀',
+      quote,
+      trans: $('#userTrans').value.trim(),
+      summary: $('#userSummary').value.trim() || quote.slice(0, 80),
+      method: editing ? editing.method : '使用者自注',
+      keywords: $('#userKeywords').value,
+      lens: editing ? editing.lens : undefined,
+      createdAt: editing ? editing.createdAt : Date.now()
+    };
+    const normalized = normalizeUserEntry(raw, chapter);
+    if (editing) {
+      Object.assign(editing, normalized);
+    } else {
+      chapter.entries.push(normalized);
+      USER_ENTRY_MAP.set(normalized.id, normalized);
+    }
+    persistUserEntries();
+    const era = normalized.era;
+    closeUserEntry();
+    refreshAfterUserChange(chapter, era);
+    if (state.view === 'reading') {
+      const pageRight = $('.page-right');
+      if (pageRight) pageRight.scrollTop = 0;
+    }
+    toast(editing ? '我的解讀已更新（僅本機）' : '我的解讀已加入（僅本機）');
+  }
+
+  function deleteUserEntry(id) {
+    const entry = USER_ENTRY_MAP.get(id);
+    if (!entry) return;
+    if (!window.confirm('刪除此條本地解讀？此操作不可復原。')) return;
+    const chapter = chapterOf(entry.chapterId);
+    if (chapter) chapter.entries = chapter.entries.filter(item => item.id !== id);
+    USER_ENTRY_MAP.delete(id);
+    state.selected = state.selected.filter(item => item !== id);
+    persistUserEntries();
+    closeUserEntry();
+    refreshAfterUserChange(chapter, state.eraId);
+    syncEntryCards();
+    updateTray();
+    toast('已刪除我的解讀');
+  }
+
   function closeAllOverlays() {
     if ($('#aiModal').classList.contains('is-open')) closeAI();
     if ($('#aboutModal').classList.contains('is-open')) closeAbout();
+    if ($('#userModal').classList.contains('is-open')) closeUserEntry();
     if ($('#passageDrawer').classList.contains('is-open')) closeDrawer();
     closeTray();
   }
@@ -1170,9 +1410,6 @@
     const high = top.highEntry;
     const low = top.lowEntry;
     const spread = top.spread;
-    const tension = Math.round(
-      topDims.slice(0, 3).reduce((sum, d) => sum + d.spread, 0) / Math.max(1, Math.min(3, topDims.length))
-    );
 
     const keywordCount = new Map();
     sorted.forEach(entry => entry.keywords.forEach(k => keywordCount.set(k, (keywordCount.get(k) || 0) + 1)));
@@ -1194,16 +1431,16 @@
 
     if (spread < 12) {
       headline = `所選注家的詮釋輪廓相當接近，最大距離僅 ${spread} 分。`;
-      verdict = `真正的差別不在立場，而在措辭與例證：${high.author}的取徑是「${stripPeriod(high.method)}」，${low.author}則「${stripPeriod(low.method)}」。這種「低張力」本身值得注意——它說明本章的解釋空間雖在，卻被共同的經典語彙收束住了。`;
+      verdict = `真正的差別不在立場，而在措辭與例證：${high.author}的取徑是「${stripPeriod(high.method)}」，${low.author}則「${stripPeriod(low.method)}」。這種「低分歧」本身值得注意——它說明本章的解釋空間雖在，卻被共同的經典語彙收束住了。`;
     } else if (focus === 'general') {
-      headline = `最大張力落在「${top.name}」：${high.author}（${top.high}）與${low.author}（${top.low}），相距 ${spread} 分。`;
+      headline = `最大差異落在「${top.name}」：${high.author}（${top.high}）與${low.author}（${top.low}），相距 ${spread} 分。`;
       verdict = `在「${top.name}」上，${high.author}與${low.author}幾乎站在光譜兩端。${high.author}的取徑是「${stripPeriod(high.method)}」，${low.author}則「${stripPeriod(low.method)}」。這一分歧不只是個人取捨，而是${eraName(high.era)}與${eraName(low.era)}兩種問題意識在「${chapterTheme}」上的交錯。`;
       if (sameEra) {
         verdict = `在「${top.name}」上，同屬${eraName(high.era)}的${high.author}與${low.author}相距 ${spread} 分。${high.author}的取徑是「${stripPeriod(high.method)}」，${low.author}則「${stripPeriod(low.method)}」。由此可見，時代背景不能單獨決定詮釋走向，同一時代內部的學派與方法競爭同樣關鍵。`;
       }
     } else {
       headline = `以「${DIM_BY_KEY[focus].name}」為軸，${high.author}（${top.high}）與${low.author}（${top.low}）構成最強對照。`;
-      verdict = `把觀察軸限定在「${DIM_BY_KEY[focus].name}」後，${high.author}最為着意，${low.author}最為節制。${high.author}的取徑是「${stripPeriod(high.method)}」，${low.author}則「${stripPeriod(low.method)}」。若回到整體輪廓，最大差異其實落在「${topDims[0].name}」；焦點不同，張力的位置也會移動。`;
+      verdict = `把觀察軸限定在「${DIM_BY_KEY[focus].name}」後，${high.author}最為着意，${low.author}最為節制。${high.author}的取徑是「${stripPeriod(high.method)}」，${low.author}則「${stripPeriod(low.method)}」。若回到整體輪廓，最大差異其實落在「${topDims[0].name}」；焦點不同，差異的位置也會移動。`;
     }
 
     const intro = `${sorted.length} 條解讀，跨 ${eraNames.length} 個時代（${eraNames.join('、')}）。${sorted.map(e => e.author).join('、')}都把「${chapterTheme}」視為真問題，但切入的入口與最後的落點並不相同。`;
@@ -1257,7 +1494,6 @@
       top,
       topDims,
       orderedDims,
-      tension,
       common,
       headline,
       verdict,
@@ -1343,7 +1579,7 @@
   }
 
   function renderReportHTML(report) {
-    const { entries, chapter, top, topDims, orderedDims, tension, common } = report;
+    const { entries, chapter, top, topDims, orderedDims, common } = report;
 
     const chips = entries.map(entry => `
       <span class="ai-chip">${esc(entry.author)} <em>${esc(eraName(entry.era))}</em></span>`).join('');
@@ -1411,12 +1647,7 @@
           <div class="ai-selected-chips">${chips}</div>
         </div>
         <div class="ai-hero-side">
-          <div>
-            <p class="ai-score-label">詮釋張力 / TENSION</p>
-            <p class="ai-score-big">${tension}<small>/ 100</small></p>
-            <p class="ai-score-note">由前三大分歧軸的離散度估算。數值越高，表示所選注家在詮釋重心上的距離越大。</p>
-          </div>
-          <div class="ai-axis-mini">${axisBars}</div>
+          <div class="ai-axis-mini"><p class="ai-axis-mini-title">前三大差異軸</p>${axisBars}</div>
         </div>
       </section>
 
@@ -1442,7 +1673,7 @@
       <section class="ai-section">
         <header class="ai-section-head">
           <span class="ai-section-no">02</span>
-          <div><h3>分歧圖譜</h3><p>張力分佈與各家坐標</p></div>
+          <div><h3>分歧圖譜</h3><p>差異分佈與各家坐標</p></div>
         </header>
         <div class="ai-divergence-grid">${divergenceCards}</div>
         <div class="ai-section">
@@ -1511,7 +1742,7 @@
     lines.push('');
     lines.push('【分歧圖譜】');
     report.topDims.slice(0, 3).forEach(dim => {
-      lines.push(`${dim.name}（張力 ${dim.spread}）：高 ${dim.highEntry.author}（${dim.high}）／低 ${dim.lowEntry.author}（${dim.low}）。`);
+      lines.push(`${dim.name}（差異 ${dim.spread}）：高 ${dim.highEntry.author}（${dim.high}）／低 ${dim.lowEntry.author}（${dim.low}）。`);
     });
     lines.push('');
     lines.push('【各家坐標】');
@@ -1727,6 +1958,16 @@
     });
 
     $('#entryList').addEventListener('click', event => {
+      const edit = event.target.closest('[data-user-edit]');
+      if (edit) {
+        openUserEntry(edit.dataset.userEdit);
+        return;
+      }
+      const remove = event.target.closest('[data-user-delete]');
+      if (remove) {
+        deleteUserEntry(remove.dataset.userDelete);
+        return;
+      }
       const add = event.target.closest('[data-add]');
       if (add) {
         toggleEntry(add.dataset.add);
@@ -1768,6 +2009,12 @@
     $('#passageBtn').addEventListener('click', openDrawer);
     $('#passageClose').addEventListener('click', closeDrawer);
     $('#passageScrim').addEventListener('click', closeDrawer);
+
+    $('#myEntryBtn').addEventListener('click', () => openUserEntry());
+    $('#userClose').addEventListener('click', closeUserEntry);
+    $('#userCancel').addEventListener('click', closeUserEntry);
+    $('#userScrim').addEventListener('click', closeUserEntry);
+    $('#userForm').addEventListener('submit', saveUserEntry);
 
     $('#aiClose').addEventListener('click', closeAI);
     $('#aiScrim').addEventListener('click', closeAI);

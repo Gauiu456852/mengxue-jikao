@@ -6,8 +6,8 @@
   <meta name="description" content="孟學輯考：按《孟子》全書二百六十章，檢索先秦至現代學者與經典的章級解讀，並以 AI 對讀工具比較歷代詮釋異同。">
   <meta name="theme-color" content="#f2ead9">
   <title>孟學輯考 · 歷代《孟子》詮釋輯要</title>
-  <link rel="icon" href="seal.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="assets/seal.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
   <div class="grain" aria-hidden="true"></div>
@@ -39,11 +39,11 @@
     <!-- 第一級：封面 -->
     <section class="view cover-view is-active" id="coverView" data-view="cover" aria-label="封面">
       <div class="cover-landscape" aria-hidden="true">
-        <img src="landscape.svg" alt="">
+        <img src="assets/landscape.svg" alt="">
       </div>
       <div class="cover-vertical cover-vertical--left" aria-hidden="true">述鄒魯之緒言 · 輯歷代之注疏</div>
       <div class="cover-vertical cover-vertical--right" aria-hidden="true">究天人之際 · 通古今之變</div>
-      <img class="cover-seal-corner" src="seal-corner.png" alt="" aria-hidden="true">
+      <img class="cover-seal-corner" src="assets/seal-corner.png" alt="" aria-hidden="true">
 
       <div class="cover-inner">
         <header class="cover-heading">
@@ -59,7 +59,7 @@
         <div class="cover-figure-wrap">
           <div class="cover-halo" aria-hidden="true"></div>
           <button class="mencius-button" id="enterBtn" type="button" aria-label="点击孟子，进入书架">
-            <img class="mencius-img" src="mencius.svg" alt="孟子線描像">
+            <img class="mencius-img" src="assets/mencius.svg" alt="孟子線描像">
             <span class="figure-ring" aria-hidden="true"></span>
             <span class="figure-caption">
               <span class="caption-line"></span>
@@ -191,6 +191,7 @@
             <button id="nextChapter" type="button" aria-label="下一章">→</button>
           </div>
           <button class="text-btn" id="passageBtn" type="button">章句</button>
+          <button class="text-btn" id="myEntryBtn" type="button">增注</button>
           <button class="tray-toggle" id="trayToggle" type="button" aria-expanded="false">
             <span class="tray-toggle-icon" aria-hidden="true">▤</span>
             <span>對讀箋</span>
@@ -335,6 +336,40 @@
   </section>
 
   <!-- 凡例 -->
+  <!-- 我的解讀 -->
+  <div class="modal-scrim" id="userScrim" hidden></div>
+  <section class="user-modal" id="userModal" role="dialog" aria-modal="true" aria-labelledby="userTitle" aria-hidden="true">
+    <header class="user-head">
+      <div>
+        <p>本地自注 · 僅本機可見</p>
+        <h2 id="userTitle">添加我的解讀</h2>
+      </div>
+      <button class="round-btn" id="userClose" type="button" aria-label="關閉">×</button>
+    </header>
+    <form class="user-form" id="userForm">
+      <input type="hidden" id="userEntryId">
+      <div class="user-context">
+        <span id="userChapterLabel">—</span>
+        <span id="userEraLabel">—</span>
+      </div>
+      <div class="user-grid">
+        <label><span>解讀者 *</span><input id="userAuthor" type="text" maxlength="40" required autocomplete="off"></label>
+        <label><span>出處／作品 *</span><input id="userWork" type="text" maxlength="80" required autocomplete="off"></label>
+        <label><span>學派</span><input id="userSchool" type="text" maxlength="40" autocomplete="off"></label>
+        <label><span>時代</span><select id="userEra"></select></label>
+      </div>
+      <label class="user-field"><span>注解原文 *</span><textarea id="userQuote" rows="5" maxlength="1200" placeholder="粘貼或輸入原書注文、批語、札記……" required></textarea></label>
+      <label class="user-field"><span>今譯（可折疊）</span><textarea id="userTrans" rows="3" maxlength="1200" placeholder="可留空；卡片上會以「今譯」折疊顯示"></textarea></label>
+      <label class="user-field"><span>核心釋讀／摘要</span><textarea id="userSummary" rows="3" maxlength="500" placeholder="簡述此條注解的用心所在"></textarea></label>
+      <label class="user-field"><span>關鍵詞（以逗號分隔）</span><input id="userKeywords" type="text" maxlength="120" placeholder="例：性善、工夫、民本" autocomplete="off"></label>
+      <p class="user-note">此條只儲存在你目前使用的瀏覽器（localStorage），不會上傳，也不會被其他使用者看到。</p>
+      <div class="user-actions">
+        <button class="ghost-btn" id="userCancel" type="button">取消</button>
+        <button class="primary-btn" type="submit">保存我的解讀</button>
+      </div>
+    </form>
+  </section>
+
   <div class="modal-scrim" id="aboutScrim" hidden></div>
   <section class="about-modal" id="aboutModal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle" aria-hidden="true">
     <header class="about-head">
@@ -355,7 +390,7 @@
       </section>
       <section>
         <h3>三、作者、出處與學派</h3>
-        <p>每條均標注作者、出處與學派。十四個精注章保留原書節錄並附今譯；其餘章目中的「章級撮述」是編者據該家通義與本章文脈所作的現代概述，已在卡片上標明，不冒充原書逐章注文。學派取通行分類，一家兼跨數派者只標其主要傾向。</p>
+        <p>每條均標注作者、出處與學派。有原書節錄者，卡片顯示「注文原文」，並以可摺疊的「今譯」呈現白話翻譯；無原書逐章文字者，明標「編者撮述」，不再以《孟子》章句冒充注文。現有原書節錄三十六條，其餘為章級撮述；同一解讀者若在本章有多條可錄原文，可分條並列，不強行合為一條。學派取通行分類，一家兼跨數派者只標其主要傾向。</p>
       </section>
       <section>
         <h3>四、AI 對讀</h3>
@@ -366,7 +401,11 @@
         <p>章句與今譯參考 Classical-Modern-RefMaterial（MIT License）並經校訂；六代章級撮述與六維標籤為本站編者所撰。古書版本繁多、句讀有異，正式引用請覆核原書與可靠整理本。本站為教學與研究展示，歡迎指出疏失。</p>
       </section>
       <section>
-        <h3>六、繁簡切換</h3>
+        <h3>六、個人增注</h3>
+        <p>章頁「增注」可添加自己的解讀：填寫解讀者、出處、注文原文與可選今譯，即會以「我的解讀」標記顯示。此類條目只儲存在目前瀏覽器的 localStorage，不上傳、不與其他使用者共享；清除瀏覽器資料會一併刪除。若需長期保存，請自行備份或另存文字。</p>
+      </section>
+      <section>
+        <h3>七、繁簡切換</h3>
         <p>全站界面、章句、注文與 AI 報告均可切換繁體／簡體。轉換由本地 OpenCC 完成，不聯網；默認繁體，選擇會記憶於本機。繁簡為顯示方式，不改變原文用字與異體處理。</p>
       </section>
       <div class="about-sign">
@@ -378,9 +417,9 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="opencc.js"></script>
-  <script src="data-core.js"></script>
-  <script src="data-full.js"></script>
-  <script src="app.js"></script>
+  <script src="js/opencc.js"></script>
+  <script src="js/data-core.js"></script>
+  <script src="js/data-full.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
