@@ -1643,6 +1643,7 @@ html.lang-pending body { visibility: hidden; }
   letter-spacing: .06em;
   white-space: nowrap;
 }
+.entry-source-badge.is-theme { color: var(--jade); border-color: rgba(61, 87, 76, .28); }
 .entry-trans-pending {
   margin-top: 5px;
   color: var(--ink-ghost);

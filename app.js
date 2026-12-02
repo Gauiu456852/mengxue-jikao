@@ -872,7 +872,7 @@
         <div class="lib-card-top">
           <span class="lib-era-tag">${esc(era.name)}</span>
           ${entry.isUser ? '<span class="lib-user-badge">我的</span>' : ''}
-          ${entry.isSource ? '<span class="lib-user-badge lib-source-badge">原書</span>' : ''}
+          ${entry.isSource ? `<span class="lib-user-badge lib-source-badge">${entry.isThemeSource ? '對讀' : '原書'}</span>` : ''}
           <button class="lib-chapter-link" type="button" data-lib-entry="${esc(entry.id)}" title="前往章頁">${esc(volume.no)} · ${esc(entry.chapter.title)}</button>
         </div>
         <h3 class="lib-author">${esc(entry.author)}</h3>
@@ -1024,7 +1024,7 @@
     const isUser = Boolean(entry.isUser);
     const quote = entry.quote
       ? `<blockquote class="entry-quote">
-           <span class="entry-quote-label">注文原文</span>${esc(entry.quote)}
+           <span class="entry-quote-label">${entry.isThemeSource ? '對讀原文' : '注文原文'}</span>${esc(entry.quote)}
          </blockquote>
          ${entry.trans ? `<details class="entry-trans-details">
            <summary>今譯</summary>
@@ -1041,7 +1041,7 @@
             <div class="entry-name-line">
               <h4 class="entry-name">${esc(entry.author)}</h4>
               ${isUser ? '<span class="entry-user-badge">我的解讀</span>' : ''}
-              ${entry.isSource ? '<span class="entry-source-badge">原書注</span>' : ''}
+              ${entry.isSource ? `<span class="entry-source-badge${entry.isThemeSource ? ' is-theme' : ''}">${entry.isThemeSource ? '對讀' : '原書注'}</span>` : ''}
               <span class="entry-stance">${esc(entry.stance)}</span>
             </div>
             <p class="entry-work">${esc(entry.work)}</p>
