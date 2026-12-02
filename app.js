@@ -824,7 +824,7 @@
       const haystack = [
         entry.author, entry.work, entry.school, entry.stance, entry.summary, entry.method,
         ...(entry.keywords || []),
-        entry.chapter.title, entry.chapter.theme, entry.chapter.passage
+        entry.quote, entry.chapter.title, entry.chapter.theme, entry.chapter.passage
       ].join(' ').toLowerCase();
       return haystack.includes(rawQuery) || haystack.includes(querySimp) || haystack.includes(queryTrad);
     });
@@ -853,6 +853,7 @@
     $('#libStatEntries').textContent = LIBRARY_ENTRIES.length.toLocaleString('en-US');
     $('#libStatChapters').textContent = M.chapters.length.toLocaleString('en-US');
     $('#libStatAuthors').textContent = AUTHOR_STATS.size.toLocaleString('en-US');
+    $('#libStatSource').textContent = LIBRARY_ENTRIES.filter(entry => entry.quote).length.toLocaleString('en-US');
   }
 
   function syncLibraryControls() {
@@ -871,12 +872,13 @@
         <div class="lib-card-top">
           <span class="lib-era-tag">${esc(era.name)}</span>
           ${entry.isUser ? '<span class="lib-user-badge">我的</span>' : ''}
+          ${entry.isSource ? '<span class="lib-user-badge lib-source-badge">原書</span>' : ''}
           <button class="lib-chapter-link" type="button" data-lib-entry="${esc(entry.id)}" title="前往章頁">${esc(volume.no)} · ${esc(entry.chapter.title)}</button>
         </div>
         <h3 class="lib-author">${esc(entry.author)}</h3>
         <p class="lib-work">${esc(entry.work)}</p>
         <p class="lib-school">${esc(entry.school)}</p>
-        <p class="lib-summary">${esc(entry.summary)}</p>
+        <p class="lib-summary">${esc(entry.summary || entry.quote || '')}</p>
         <div class="lib-foot">
           <div class="lib-keywords">${(entry.keywords || []).slice(0, 3).map(k => `<span class="lib-keyword">${esc(k)}</span>`).join('')}</div>
           <button class="lib-open" type="button" data-lib-entry="${esc(entry.id)}">展卷 →</button>
@@ -1033,12 +1035,13 @@
            <span>暫無原書逐章節錄；如掌握原書文字，可點「增注」補入。</span>
          </div>`;
     return `
-      <article class="entry-card${selected ? ' is-selected' : ''}${isUser ? ' is-user-entry' : ''}" data-entry="${esc(entry.id)}" style="--i:${index}">
+      <article class="entry-card${selected ? ' is-selected' : ''}${isUser ? ' is-user-entry' : ''}${entry.isSource ? ' is-source-entry' : ''}" data-entry="${esc(entry.id)}" style="--i:${index}">
         <div class="entry-head">
           <div class="entry-person">
             <div class="entry-name-line">
               <h4 class="entry-name">${esc(entry.author)}</h4>
               ${isUser ? '<span class="entry-user-badge">我的解讀</span>' : ''}
+              ${entry.isSource ? '<span class="entry-source-badge">原書注</span>' : ''}
               <span class="entry-stance">${esc(entry.stance)}</span>
             </div>
             <p class="entry-work">${esc(entry.work)}</p>
@@ -1053,7 +1056,8 @@
           </div>
         </div>
         ${quote}
-        <p class="entry-summary">${esc(entry.summary)}</p>
+        ${entry.isSource && !entry.trans ? '<p class="entry-trans-pending">今譯待補 · 先存原注</p>' : ''}
+        ${entry.summary ? `<p class="entry-summary">${esc(entry.summary)}</p>` : ''}
         <p class="entry-method"><b>方法</b> · ${esc(entry.method)}</p>
         <div class="entry-foot">
           <div class="entry-keywords">${entry.keywords.map(k => `<span class="keyword">${esc(k)}</span>`).join('')}</div>

@@ -1216,6 +1216,7 @@ html.lang-pending body { visibility: hidden; }
 .lib-card-top { display: flex; align-items: center; gap: 8px; }
 .lib-era-tag { flex: 0 0 auto; color: var(--cinnabar); border: 1px solid rgba(157, 59, 47, .24); padding: 0 5px; font-size: 8px; line-height: 1.7; letter-spacing: .06em; }
 .lib-user-badge { flex: 0 0 auto; color: #f8eddb; background: var(--jade); font-size: 7.5px; line-height: 1.7; padding: 0 4px; letter-spacing: .04em; }
+.lib-source-badge { color: var(--cinnabar); background: transparent; border: 1px solid rgba(157, 59, 47, .25); }
 .lib-chapter-link {
   appearance: none;
   border: 0;
@@ -1632,6 +1633,21 @@ html.lang-pending body { visibility: hidden; }
   line-height: 1.7;
   letter-spacing: .06em;
   white-space: nowrap;
+}
+.entry-source-badge {
+  font-size: 8px;
+  color: var(--cinnabar);
+  border: 1px solid rgba(157, 59, 47, .3);
+  padding: 0 4px;
+  line-height: 1.6;
+  letter-spacing: .06em;
+  white-space: nowrap;
+}
+.entry-trans-pending {
+  margin-top: 5px;
+  color: var(--ink-ghost);
+  font-size: 8.5px;
+  letter-spacing: .08em;
 }
 .entry-user-action {
   appearance: none;
