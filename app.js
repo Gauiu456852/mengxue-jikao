@@ -873,6 +873,7 @@
           <span class="lib-era-tag">${esc(era.name)}</span>
           ${entry.isUser ? '<span class="lib-user-badge">我的</span>' : ''}
           ${entry.isSource ? `<span class="lib-user-badge lib-source-badge">${entry.isThemeSource ? '對讀' : '原書'}</span>` : ''}
+          ${entry.isResearch ? `<span class="lib-user-badge lib-research-badge">${entry.isTranslation ? '英譯' : '研究'}</span>` : ''}
           <button class="lib-chapter-link" type="button" data-lib-entry="${esc(entry.id)}" title="前往章頁">${esc(volume.no)} · ${esc(entry.chapter.title)}</button>
         </div>
         <h3 class="lib-author">${esc(entry.author)}</h3>
@@ -1022,12 +1023,13 @@
   function renderEntryCard(ch, entry, index) {
     const selected = state.selected.includes(entry.id);
     const isUser = Boolean(entry.isUser);
+    const quoteLabel = entry.isTranslation ? '英譯原文' : entry.isResearch ? '研究節錄' : entry.isThemeSource ? '對讀原文' : '注文原文';
     const quote = entry.quote
       ? `<blockquote class="entry-quote">
-           <span class="entry-quote-label">${entry.isThemeSource ? '對讀原文' : '注文原文'}</span>${esc(entry.quote)}
+           <span class="entry-quote-label">${quoteLabel}</span>${esc(entry.quote)}
          </blockquote>
          ${entry.trans ? `<details class="entry-trans-details">
-           <summary>今譯</summary>
+           <summary>${entry.isTranslation ? '中譯' : entry.transNote ? '今譯（機輔待校）' : '今譯'}</summary>
            <p>${esc(entry.trans)}</p>
          </details>` : ''}`
       : `<div class="entry-noquote">
@@ -1041,8 +1043,9 @@
             <div class="entry-name-line">
               <h4 class="entry-name">${esc(entry.author)}</h4>
               ${isUser ? '<span class="entry-user-badge">我的解讀</span>' : ''}
+              ${entry.isResearch ? `<span class="entry-source-badge is-research">${entry.isTranslation ? '英譯' : '研究'}</span>` : ''}
               ${entry.isSource ? `<span class="entry-source-badge${entry.isThemeSource ? ' is-theme' : ''}">${entry.isThemeSource ? '對讀' : '原書注'}</span>` : ''}
-              <span class="entry-stance">${esc(entry.stance)}</span>
+              ${(!entry.isSource && !entry.isResearch && !isUser) ? `<span class="entry-stance">${esc(entry.stance)}</span>` : ''}
             </div>
             <p class="entry-work">${esc(entry.work)}</p>
             <p class="entry-school">${esc(entry.school)}</p>
@@ -1057,8 +1060,9 @@
         </div>
         ${quote}
         ${entry.isSource && !entry.trans ? '<p class="entry-trans-pending">今譯待補 · 先存原注</p>' : ''}
-        ${entry.summary ? `<p class="entry-summary">${esc(entry.summary)}</p>` : ''}
+        ${entry.summary ? `<p class="entry-summary"><b>${entry.isResearch ? '編者按' : entry.isSource ? '編者概括' : '釋義'}</b> · ${esc(entry.summary)}</p>` : ''}
         <p class="entry-method"><b>方法</b> · ${esc(entry.method)}</p>
+        ${entry.isResearch && entry.sourceRef ? `<p class="entry-ref">出處 · ${esc(entry.sourceRef)}</p>` : ''}
         <div class="entry-foot">
           <div class="entry-keywords">${entry.keywords.map(k => `<span class="keyword">${esc(k)}</span>`).join('')}</div>
         </div>
