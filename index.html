@@ -6,8 +6,8 @@
   <meta name="description" content="孟學輯考：按《孟子》全書二百六十章，檢索先秦至現代學者與經典的章級解讀，並以 AI 對讀工具比較歷代詮釋異同。">
   <meta name="theme-color" content="#f2ead9">
   <title>孟學輯考 · 歷代《孟子》詮釋輯要</title>
-  <link rel="icon" href="seal.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="assets/seal.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
   <div class="grain" aria-hidden="true"></div>
@@ -39,11 +39,11 @@
     <!-- 第一級：封面 -->
     <section class="view cover-view is-active" id="coverView" data-view="cover" aria-label="封面">
       <div class="cover-landscape" aria-hidden="true">
-        <img src="landscape.svg" alt="">
+        <img src="assets/landscape.svg" alt="">
       </div>
       <div class="cover-vertical cover-vertical--left" aria-hidden="true">述鄒魯之緒言 · 輯歷代之注疏</div>
       <div class="cover-vertical cover-vertical--right" aria-hidden="true">究天人之際 · 通古今之變</div>
-      <img class="cover-seal-corner" src="seal-corner.png" alt="" aria-hidden="true">
+      <img class="cover-seal-corner" src="assets/seal-corner.png" alt="" aria-hidden="true">
 
       <div class="cover-inner">
         <header class="cover-heading">
@@ -59,7 +59,7 @@
         <div class="cover-figure-wrap">
           <div class="cover-halo" aria-hidden="true"></div>
           <button class="mencius-button" id="enterBtn" type="button" aria-label="点击孟子，进入书架">
-            <img class="mencius-img" src="mencius.svg" alt="孟子線描像">
+            <img class="mencius-img" src="assets/mencius.svg" alt="孟子線描像">
             <span class="figure-ring" aria-hidden="true"></span>
             <span class="figure-caption">
               <span class="caption-line"></span>
@@ -391,7 +391,7 @@
       </section>
       <section>
         <h3>三、作者、出處與學派</h3>
-        <p>每條均標注作者、出處與學派。有原書注文者，卡片顯示「注文原文」，已校今譯以可摺疊的「今譯」呈現，尚未補譯者明標「今譯待補」；無原書逐章文字者，明標「編者撮述」，不再以《孟子》章句冒充注文。現已逐章導入朱熹《孟子集注》與趙岐《孟子注》共二千二百八十三條原注，另按章主題詞抽取諸子／文集短原文一千三百四十六條，連同舊精注三十六條，共三千六百六十五條帶原文；「原書注」與「主題對讀」分開標示，主題對讀不代表該家曾逐章注此章。其餘仍為章級撮述。今譯尚待逐條校補；同一解讀者若在本章有多條可錄原文，可分條並列，不強行合為一條。學派取通行分類，一家兼跨數派者只標其主要傾向。</p>
+        <p>每條均標注作者、出處與學派。有原書注文者，卡片顯示「注文原文」，今譯收在可摺疊的「今譯」中；原注與對讀原文的今譯為機輔初譯，標「機輔待校」，每條另附「編者概括」。無原書逐章文字者，明標「編者撮述」，不再以《孟子》章句冒充注文。現已逐章導入朱熹《孟子集注》與趙岐《孟子注》共二千二百八十三條原注，另按章主題詞抽取諸子／文集短原文一千三百四十六條，並摘錄六部研究／譯註著作短評二十條，連同舊精注三十六條，共三千六百八十五條帶原文；「原書注」「主題對讀」「研究」「英譯」分開標示，主題對讀不代表該家曾逐章注此章，研究短引則標明書名與章節或頁碼。其餘仍為章級撮述；同一解讀者若在本章有多條可錄原文，可分條並列，不強行合為一條。學派取通行分類，一家兼跨數派者只標其主要傾向。</p>
       </section>
       <section>
         <h3>四、AI 對讀</h3>
@@ -399,7 +399,7 @@
       </section>
       <section>
         <h3>五、資料來源與限制</h3>
-        <p>章句與今譯參考 Classical-Modern-RefMaterial（MIT License）並經校訂；朱熹《孟子集注》、趙岐《孟子注》原注據 Guopop/chinese-philosophy 公開電子文本逐章切分；六代章級撮述與六維標籤為本站編者所撰。古書版本繁多、句讀有異，正式引用請覆核原書與可靠整理本。本站為教學與研究展示，歡迎指出疏失。</p>
+        <p>章句與今譯參考 Classical-Modern-RefMaterial（MIT License）並經校訂；朱熹《孟子集注》、趙岐《孟子注》原注據 Guopop/chinese-philosophy 公開電子文本逐章切分；研究短引取自楊澤波《孟子性善論研究》、徐復觀《中國人性論史·先秦篇》、徐波《由湍水之喻到幽暗意識》、楊伯峻《孟子譯注》、焦循《孟子正義》及 D. C. Lau 英譯《Mencius》，均為短引並標明章節或頁碼；六代章級撮述與六維標籤為本站編者所撰。古書版本繁多、句讀有異，正式引用請覆核原書與可靠整理本。本站為教學與研究展示，歡迎指出疏失。</p>
       </section>
       <section>
         <h3>六、個人增注</h3>
@@ -418,9 +418,9 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="opencc.js"></script>
-  <script src="data-core.js"></script>
-  <script src="data-full.js"></script>
-  <script src="app.js"></script>
+  <script src="js/opencc.js"></script>
+  <script src="js/data-core.js"></script>
+  <script src="js/data-full.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
