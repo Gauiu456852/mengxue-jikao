@@ -1218,6 +1218,7 @@ html.lang-pending body { visibility: hidden; }
 .lib-user-badge { flex: 0 0 auto; color: #f8eddb; background: var(--jade); font-size: 7.5px; line-height: 1.7; padding: 0 4px; letter-spacing: .04em; }
 .lib-source-badge { color: var(--cinnabar); background: transparent; border: 1px solid rgba(157, 59, 47, .25); }
 .lib-research-badge { color: #7a5b1e; background: transparent; border: 1px solid rgba(122, 91, 30, .3); }
+.lib-modern-badge { color: #42627a; background: transparent; border: 1px solid rgba(66, 98, 122, .3); }
 .lib-chapter-link {
   appearance: none;
   border: 0;
@@ -1646,6 +1647,7 @@ html.lang-pending body { visibility: hidden; }
 }
 .entry-source-badge.is-theme { color: var(--jade); border-color: rgba(61, 87, 76, .28); }
 .entry-source-badge.is-research { color: #7a5b1e; border-color: rgba(122, 91, 30, .35); background: rgba(122, 91, 30, .04); }
+.entry-source-badge.is-modern { color: #42627a; border-color: rgba(66, 98, 122, .32); background: rgba(66, 98, 122, .04); }
 .entry-ref { margin-top: 5px; color: var(--ink-ghost); font-size: 8.5px; line-height: 1.6; letter-spacing: .02em; }
 .entry-trans-pending {
   margin-top: 5px;
