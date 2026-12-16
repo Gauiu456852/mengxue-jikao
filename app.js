@@ -196,6 +196,8 @@
     libraryAuthor: 'all',
     libraryQuery: '',
     libraryLimit: 24,
+    passageQuery: '',
+    passageLimit: 60,
     pendingEra: null,
     userEditingId: null
   };
@@ -395,6 +397,11 @@
       state.libraryQuery = '';
       if ($('#librarySearch')) $('#librarySearch').value = '';
     }
+    if (state.passageQuery) {
+      state.passageQuery = '';
+      if ($('#passageSearchInput')) $('#passageSearchInput').value = '';
+      if (state.view === 'passages') renderPassageSearch();
+    }
   }
 
   function applyInitialLanguage() {
@@ -564,6 +571,10 @@
       showLibrary();
       return;
     }
+    if (raw === 'passages') {
+      showPassageSearch();
+      return;
+    }
     showCover();
   }
 
@@ -590,6 +601,8 @@
       items = ['書架', v.no + ' ' + v.title, ch.part + ' ' + ch.label];
     } else if (state.view === 'library') {
       items = ['封面', '解讀庫'];
+    } else if (state.view === 'passages') {
+      items = ['封面', '原文檢索'];
     }
     $('#crumb').innerHTML = items.map((item, i) =>
       `<span data-crumb${i === items.length - 1 ? ' aria-current="page"' : ''}>${esc(item)}</span>`
@@ -648,6 +661,12 @@
   function showLibrary() {
     setView('library');
     renderLibrary();
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  function showPassageSearch() {
+    setView('passages');
+    renderPassageSearch();
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
@@ -927,6 +946,88 @@
     state.libraryLimit = 24;
     $('#librarySearch').value = '';
     renderLibrary();
+  }
+
+  /* ------------------------------------------------------------
+     孟子原文檢索
+     ------------------------------------------------------------ */
+
+  function passageSentences(text) {
+    const clean = String(text || '').replace(/\s+/g, '');
+    return clean.split(/(?<=[。！？；])/).map(s => s.trim()).filter(Boolean);
+  }
+
+  function escapeRegExp(text) {
+    return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function passageQueryVariants() {
+    const raw = state.passageQuery.trim();
+    if (!raw) return [];
+    const list = [raw];
+    if (toSimp) list.push(toSimp(raw));
+    if (toTrad) list.push(toTrad(raw));
+    return [...new Set(list.filter(Boolean).map(s => s.toLowerCase()))];
+  }
+
+  function highlightPassage(text, variants) {
+    let html = esc(text);
+    [...variants].sort((a, b) => b.length - a.length).forEach(variant => {
+      const rx = new RegExp(escapeRegExp(variant), 'gi');
+      html = html.replace(rx, match => `<mark>${match}</mark>`);
+    });
+    return html;
+  }
+
+  function passageSearchMatches() {
+    const variants = passageQueryVariants();
+    if (!variants.length) return [];
+    const results = [];
+    M.chapters.forEach(ch => {
+      passageSentences(ch.passage).forEach(sentence => {
+        const lower = sentence.toLowerCase();
+        const hit = variants.find(v => lower.includes(v));
+        if (hit) results.push({ chapter: ch, sentence, hit });
+      });
+    });
+    return results;
+  }
+
+  function renderPassageSearch() {
+    const results = passageSearchMatches();
+    const query = state.passageQuery.trim();
+    const countEl = $('#passageSearchCount');
+    const list = $('#passageResults');
+    const more = $('#passageMore');
+    if (!query) {
+      countEl.textContent = '輸入檢索詞，列出原文段落';
+      list.innerHTML = '<div class="passage-empty">例如輸入「性善」「義利」「浩然之氣」或「不忍人之心」。</div>';
+      more.hidden = true;
+      return;
+    }
+    const variants = passageQueryVariants();
+    const chapters = new Set(results.map(r => r.chapter.id)).size;
+    const shown = results.slice(0, state.passageLimit);
+    countEl.textContent = `共 ${results.length} 段 · 跨 ${chapters} 章${results.length > shown.length ? ` · 已顯示 ${shown.length} 段` : ''}`;
+    if (!results.length) {
+      list.innerHTML = '<div class="passage-empty">沒有找到含有此詞的《孟子》原文，請換詞或縮短檢索詞。</div>';
+    } else {
+      list.innerHTML = shown.map(({ chapter, sentence, hit }) => {
+        const v = volumeOfChapter(chapter);
+        return `
+          <article class="passage-result" data-passage-chapter="${esc(chapter.id)}">
+            <div class="passage-result-top">
+              <span class="passage-result-loc"><b>${esc(v.no)}</b> · ${esc(chapter.title)} ${esc(chapter.label)}</span>
+              <span class="passage-result-theme">${esc(chapter.theme)}</span>
+            </div>
+            <blockquote>${highlightPassage(sentence, variants)}</blockquote>
+            <div class="passage-result-foot">
+              <button class="passage-result-open" type="button" data-passage-chapter="${esc(chapter.id)}">直達章頁 →</button>
+            </div>
+          </article>`;
+      }).join('');
+    }
+    more.hidden = results.length <= state.passageLimit;
   }
 
   /* ------------------------------------------------------------
@@ -1896,6 +1997,7 @@
     $('#enterBtn').addEventListener('click', () => navigate('shelf'));
     $('#shelfBtn').addEventListener('click', () => navigate('shelf'));
     $('#libraryBtn').addEventListener('click', () => navigate('library'));
+    $('#passageSearchBtn').addEventListener('click', () => navigate('passages'));
     $('#backToShelf').addEventListener('click', () => navigate('shelf'));
     $('#soundToggle').addEventListener('click', () => {
       state.sound = !state.sound;
@@ -1927,6 +2029,27 @@
       state.libraryQuery = event.target.value;
       state.libraryLimit = 24;
       renderLibrary();
+    });
+
+    $('#passageSearchInput').addEventListener('input', event => {
+      state.passageQuery = event.target.value;
+      state.passageLimit = 60;
+      renderPassageSearch();
+    });
+    $('#passageSearchClear').addEventListener('click', () => {
+      state.passageQuery = '';
+      state.passageLimit = 60;
+      $('#passageSearchInput').value = '';
+      renderPassageSearch();
+    });
+    $('#passageResults').addEventListener('click', event => {
+      const trigger = event.target.closest('[data-passage-chapter]');
+      if (trigger) navigate('chapter/' + trigger.dataset.passageChapter);
+    });
+    $('#passageMore').addEventListener('click', () => {
+      playPaperSound('tick');
+      state.passageLimit += 60;
+      renderPassageSearch();
     });
     $('#libraryVolume').addEventListener('change', event => {
       state.libraryVolume = event.target.value;
