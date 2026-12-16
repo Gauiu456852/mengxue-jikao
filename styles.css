@@ -1648,6 +1648,7 @@ html.lang-pending body { visibility: hidden; }
 .entry-source-badge.is-theme { color: var(--jade); border-color: rgba(61, 87, 76, .28); }
 .entry-source-badge.is-research { color: #7a5b1e; border-color: rgba(122, 91, 30, .35); background: rgba(122, 91, 30, .04); }
 .entry-source-badge.is-modern { color: #42627a; border-color: rgba(66, 98, 122, .32); background: rgba(66, 98, 122, .04); }
+.entry-source-badge.is-text { color: var(--ink-soft); border-color: rgba(83, 63, 37, .3); background: rgba(83, 63, 37, .04); }
 .entry-ref { margin-top: 5px; color: var(--ink-ghost); font-size: 8.5px; line-height: 1.6; letter-spacing: .02em; }
 .entry-trans-pending {
   margin-top: 5px;
