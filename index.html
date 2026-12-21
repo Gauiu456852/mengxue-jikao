@@ -196,6 +196,8 @@
               <input id="semanticToggle" type="checkbox" checked>
               <span>AI 義理聯想</span>
             </label>
+            <button class="ai-api-btn" id="aiApiBtn" type="button">AI 接口</button>
+            <span class="ai-api-status" id="aiApiStatus">未設定</span>
             <button class="passage-search-clear" id="passageSearchClear" type="button">清除</button>
           </div>
         </div>
@@ -414,6 +416,32 @@
     </form>
   </section>
 
+  <div class="modal-scrim" id="aiApiScrim" hidden></div>
+  <section class="user-modal ai-api-modal" id="aiApiModal" role="dialog" aria-modal="true" aria-labelledby="aiApiTitle" aria-hidden="true">
+    <header class="user-head">
+      <div>
+        <p>可選 · 直接從本機瀏覽器呼叫</p>
+        <h2 id="aiApiTitle">AI 接口設定</h2>
+      </div>
+      <button class="round-btn" id="aiApiClose" type="button" aria-label="關閉">×</button>
+    </header>
+    <form class="user-form" id="aiApiForm">
+      <p class="user-note">使用 OpenAI 相容的 Chat Completions 接口，例如 DeepSeek、OpenAI 或中轉服務。金鑰只存在本機瀏覽器（localStorage），由瀏覽器直接發送，不經本站伺服器；請使用權限受限的專用金鑰，勿在公用電腦保存。</p>
+      <label class="user-field"><span>API Base URL</span><input id="aiApiBase" type="url" autocomplete="off" placeholder="https://api.deepseek.com/v1"></label>
+      <label class="user-field"><span>模型名稱</span><input id="aiApiModel" type="text" autocomplete="off" placeholder="deepseek-chat"></label>
+      <label class="user-field"><span>API Key</span><input id="aiApiKey" type="password" autocomplete="off" placeholder="sk-..."></label>
+      <label class="semantic-toggle ai-api-enable"><input id="aiApiEnable" type="checkbox" checked><span>啟用 API 義理擴展（搜尋時自動呼叫）</span></label>
+      <p class="ai-api-test-status" id="aiApiTestStatus"></p>
+      <p class="user-note">接口需允許瀏覽器跨域（CORS）；若失敗，可改用支援 CORS 的中轉服務。API 只用於擴展檢索詞、相關章節與義理說明，不會取代本地檢索結果。</p>
+      <div class="user-actions">
+        <button class="ghost-btn" id="aiApiClear" type="button">清除設定</button>
+        <button class="ghost-btn" id="aiApiTest" type="button">測試連線</button>
+        <button class="ghost-btn" id="aiApiCancel" type="button">取消</button>
+        <button class="primary-btn" type="submit">保存設定</button>
+      </div>
+    </form>
+  </section>
+
   <div class="modal-scrim" id="aboutScrim" hidden></div>
   <section class="about-modal" id="aboutModal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle" aria-hidden="true">
     <header class="about-head">
@@ -454,7 +482,7 @@
       </section>
       <section>
         <h3>八、義理檢索</h3>
-        <p>頂欄「檢索」不限字面：除了原文詞句，還會按義理關聯擴展相關詞、相關章節與歷代解讀。例如檢索「親親相隱」，即使《孟子》原文沒有此四字，也會連到《盡心上》桃應問舜的章節及相關注釋。結果分「相關原文」與「相關解讀」兩層，點擊即可直達章頁；並可切換本地 AI 義理聯想（概念圖與關鍵詞共現，不連外部模型）。</p>
+        <p>頂欄「檢索」不限字面：除了原文詞句，還會按義理關聯擴展相關詞、相關章節與歷代解讀。例如檢索「親親相隱」，即使《孟子》原文沒有此四字，也會連到《盡心上》桃應問舜的章節及相關注釋。結果分「相關原文」與「相關解讀」兩層，點擊即可直達章頁；並可切換本地 AI 義理聯想（概念圖與關鍵詞共現）。「AI 接口」可按需要使用 OpenAI 相容的 Chat Completions API（預設 DeepSeek），由瀏覽器直接呼叫；金鑰只存本機，不經本站伺服器。</p>
       </section>
       <div class="about-sign">
         <span class="mini-seal">輯</span>
