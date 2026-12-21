@@ -1369,7 +1369,17 @@ html.lang-pending body { visibility: hidden; }
 .passage-search-clear:hover { color: var(--cinnabar); }
 .passage-search-actions { display: flex; align-items: center; gap: 12px; }
 .semantic-toggle { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-faint); font-size: 9px; letter-spacing: .04em; cursor: pointer; }
-.semantic-toggle input { accent-color: var(--cinnabar); width: 12px; height: 12px; }
+.semantic-toggle input, .user-form input[type="checkbox"] { accent-color: var(--cinnabar); width: 12px; height: 12px; padding: 0; border: 0; background: transparent; appearance: auto; -webkit-appearance: checkbox; }
+.user-form label.semantic-toggle { display: inline-flex; align-items: center; gap: 5px; }
+.user-form label.semantic-toggle > span { display: inline; margin: 0; }
+.ai-api-btn { appearance: none; border: 1px solid rgba(83, 63, 37, .16); background: transparent; color: var(--ink-faint); font-size: 9px; padding: 4px 7px; cursor: pointer; }
+.ai-api-btn:hover { color: var(--cinnabar); border-color: rgba(157, 59, 47, .35); }
+.ai-api-status { color: var(--ink-ghost); font-size: 8.5px; letter-spacing: .03em; }
+.ai-api-modal { width: min(620px, calc(100vw - 36px)); }
+.ai-api-enable { margin-top: 15px; font-size: 10px; }
+.ai-api-test-status { min-height: 16px; margin-top: 10px; color: var(--cinnabar); font-size: 9px; line-height: 1.6; }
+.ai-api-test-status.is-ok { color: #3f6b45; }
+.ai-api-test-status.is-error { color: #9d3b2f; }
 .semantic-panel {
   margin: 4px 0 18px;
   padding: 14px 16px;
@@ -1380,7 +1390,8 @@ html.lang-pending body { visibility: hidden; }
 .semantic-panel-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 7px; }
 .semantic-panel-note { color: var(--ink-ghost); font-size: 8.5px; letter-spacing: .04em; }
 .semantic-query { color: var(--ink-soft); font-size: 11px; margin-bottom: 6px; }
-.semantic-note { color: var(--ink-faint); font-size: 11px; line-height: 1.85; text-align: justify; margin-bottom: 9px; }
+.semantic-note { color: var(--ink-faint); font-size: 11px; line-height: 1.85; text-align: justify; margin-bottom: 9px; white-space: pre-line; }
+.semantic-api-error { color: #9d3b2f; font-size: 9.5px; line-height: 1.7; margin-bottom: 7px; }
 .semantic-terms { display: flex; flex-wrap: wrap; gap: 6px; margin: 7px 0; }
 .semantic-term {
   appearance: none;
@@ -2848,7 +2859,8 @@ html.lang-pending body { visibility: hidden; }
   .passage-search-workbench { padding: 14px; }
   .passage-result { padding: 12px 12px 11px; }
   .passage-result blockquote { font-size: 13px; }
-  .passage-search-actions { gap: 8px; }
+  .passage-search-actions { gap: 8px; flex-wrap: wrap; }
+  .passage-search-meta { flex-wrap: wrap; }
   .passage-section-head h3 { font-size: 15px; }
   .semantic-panel { padding: 11px 12px; }
   .semantic-entry { padding: 11px 11px; }
