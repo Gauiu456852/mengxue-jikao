@@ -198,6 +198,8 @@
     libraryLimit: 24,
     passageQuery: '',
     passageLimit: 60,
+    entrySearchLimit: 30,
+    semanticOn: true,
     pendingEra: null,
     userEditingId: null
   };
@@ -602,7 +604,7 @@
     } else if (state.view === 'library') {
       items = ['封面', '解讀庫'];
     } else if (state.view === 'passages') {
-      items = ['封面', '原文檢索'];
+      items = ['封面', '義理檢索'];
     }
     $('#crumb').innerHTML = items.map((item, i) =>
       `<span data-crumb${i === items.length - 1 ? ' aria-current="page"' : ''}>${esc(item)}</span>`
@@ -949,8 +951,107 @@
   }
 
   /* ------------------------------------------------------------
-     孟子原文檢索
+     孟子義理檢索（原文 + 解讀 + 本地語義擴展）
      ------------------------------------------------------------ */
+
+  const SEMANTIC_CONCEPTS = [
+    {
+      keys: ['亲亲相隐', '親親相隱', '父子相隐', '父子相隱', '窃负而逃', '竊負而逃', '桃应', '桃應', '瞽瞍杀人', '瞽瞍殺人'],
+      terms: ['亲亲', '親親', '相隐', '相隱', '窃负而逃', '竊負而逃', '桃应', '桃應', '瞽瞍杀人', '瞽瞍殺人', '父子', '孝', '皋陶', '法治', '人情', '经权'],
+      chapters: ['jx-a-35'],
+      note: '《孟子》原文沒有「親親相隱」四字，但《盡心上》第三十五章「桃應問曰：舜為天子，皋陶為士，瞽瞍殺人，則如之何」正是親情與法治衝突的經典場景。孟子答以舜「竊負而逃」，此章常與《論語》「父為子隱，子為父隱」並論。'
+    },
+    {
+      keys: ['性善', '性善论', '性善論', '人性', '四端', '性恶', '性惡'],
+      terms: ['性善', '性善论', '性恶', '人性', '四端', '恻隐', '羞恶', '辞让', '是非', '良知', '良能', '尽心', '知性', '养性', '湍水'],
+      chapters: ['gsc-a-06', 'gz-a-01', 'gz-a-02', 'gz-a-06', 'jx-a-01'],
+      note: '孟子道性善，以四端說仁義禮智，並以「盡心—知性—知天」建立心性工夫。檢索時可並看《公孫丑上》第六章四端章、《告子上》諸章及《盡心上》第一章。'
+    },
+    {
+      keys: ['仁政', '王道', '保民而王', '制民之产', '制民之產', '民本'],
+      terms: ['仁政', '王道', '保民而王', '制民之产', '恒产', '恒心', '民本', '得道多助', '庖有肥肉', '率兽食人', '五亩之宅', '百亩之田'],
+      chapters: ['lhw-a-01', 'lhw-a-05', 'lhw-a-07', 'gsc-a-05'],
+      note: '仁政是孟子政治思想的核心：從「保民而王」到「制民之產」，把仁義落實在井田、賦稅、教化與民生上，與「王道」互相支撐。'
+    },
+    {
+      keys: ['义利', '義利', '义利之辨', '義利之辨', '何必曰利', '上下交征利'],
+      terms: ['义利', '仁义', '上下交征利', '何必曰利', '以义为利', '利'],
+      chapters: ['lhw-a-01'],
+      note: '《梁惠王上》第一章「王何必曰利，亦有仁義而已矣」是義利之辨的總綱；孟子並非不談利，而是以仁義為長遠之大利。'
+    },
+    {
+      keys: ['浩然之气', '浩然之氣', '知言养气', '知言養氣', '养气', '養氣', '不动心', '不動心'],
+      terms: ['浩然之气', '知言', '养气', '持志', '集义', '不动心', '气'],
+      chapters: ['gsc-a-02'],
+      note: '《公孫丑上》第二章論「浩然之氣」：配義與道、集義所生，非義襲而取；與「知言」「持志」共同構成孟子的修養工夫。'
+    },
+    {
+      keys: ['四端', '恻隐之心', '惻隱之心', '不忍人之心', '恻隐', '惻隱'],
+      terms: ['四端', '恻隐', '羞恶', '辞让', '是非', '不忍人之心', '仁之端', '义之端', '礼之端', '智之端'],
+      chapters: ['gsc-a-06'],
+      note: '四端是性善論的經驗根據：見孺子入井而生惻隱，由此推擴為仁義禮智。'
+    },
+    {
+      keys: ['尽心知性', '盡心知性', '尽心', '盡心', '存心养性', '存心養性', '知性', '养性', '養性'],
+      terms: ['尽心', '知性', '存心', '养性', '事天', '立命', '知其性'],
+      chapters: ['jx-a-01'],
+      note: '「盡其心者，知其性也；知其性，則知天矣」把心、性、天連成一體，是孟子心性工夫的綱領。'
+    },
+    {
+      keys: ['民贵君轻', '民貴君輕', '民为贵', '民為貴', '民本', '社稷次之'],
+      terms: ['民为贵', '民贵君轻', '社稷次之', '君为轻', '得乎丘民', '民本'],
+      chapters: ['jx-b-14'],
+      note: '《盡心下》第十四章「民為貴，社稷次之，君為輕」是孟子民本政治的著名表述。'
+    },
+    {
+      keys: ['经权', '經權', '权变', '權變', '嫂溺', '男女授受不亲', '男女授受不親'],
+      terms: ['经权', '权变', '嫂溺', '援之以手', '男女授受不亲', '礼与权'],
+      chapters: ['ll-a-17'],
+      note: '《離婁上》第十七章以「嫂溺援之以手」說明禮有經有權；孟子不主張死守禮文，而強調在具體情境中權衡仁義。'
+    },
+    {
+      keys: ['大丈夫', '富贵不能淫', '富貴不能淫', '贫贱不能移', '貧賤不能移', '威武不能屈'],
+      terms: ['大丈夫', '富贵不能淫', '贫贱不能移', '威武不能屈', '妾妇之道'],
+      chapters: ['twg-b-02'],
+      note: '《滕文公下》第二章以「富貴不能淫，貧賤不能移，威武不能屈」定義大丈夫，與「妾婦之道」形成對照。'
+    },
+    {
+      keys: ['舍生取义', '捨生取義', '舍生而取义', '舍生而取義', '鱼与熊掌', '魚與熊掌', '熊掌'],
+      terms: ['舍生取义', '舍生而取义', '鱼与熊掌', '熊掌', '万钟', '一箪食'],
+      chapters: ['gz-a-10'],
+      note: '《告子上》第十章以魚與熊掌設喻，說明「生亦我所欲，義亦我所欲」，當二者不可兼得時，捨生而取義。'
+    },
+    {
+      keys: ['天时地利人和', '天時地利人和', '天时不如地利', '天時不如地利', '得道多助', '人和'],
+      terms: ['天时', '地利', '人和', '得道多助', '失道寡助', '域民不以封疆之界'],
+      chapters: ['gsc-b-01'],
+      note: '《公孫丑下》第一章以天時、地利、人和三層比較，最終歸於「得道者多助，失道者寡助」。'
+    },
+    {
+      keys: ['生于忧患', '生於憂患', '死于安乐', '死於安樂', '忧患', '憂患'],
+      terms: ['生于忧患', '死于安乐', '忧患', '安乐', '天将降大任'],
+      chapters: ['gz-b-15'],
+      note: '《告子下》第十五章以舜、傅說、膠鬲等起於困厄，說明「生於憂患而死於安樂」。'
+    },
+    {
+      keys: ['禅让', '禪讓', '天与', '天與', '天命', '尧舜', '堯舜'],
+      terms: ['禅让', '天与', '民心', '天命', '尧舜', '天与之', '天受之', '民受之'],
+      chapters: ['wz-a-05', 'wz-a-06'],
+      note: '《萬章上》第五、六章以「天與之」與「民受之」解釋堯舜禪讓，天命並非神祕授受，而是民意與事實驗證。'
+    },
+    {
+      keys: ['汤武革命', '湯武革命', '革命', '诛一夫', '誅一夫', '独夫', '獨夫', '武王'],
+      terms: ['革命', '诛一夫', '独夫', '纣', '武王', '汤武', '贼仁者谓之贼'],
+      chapters: ['lhw-b-08'],
+      note: '《梁惠王下》第八章「賊仁者謂之賊，賊義者謂之殘」，孟子以「誅一夫紂」回應湯武革命的合法性。'
+    },
+    {
+      keys: ['井田', '制民之产', '制民之產', '恒产', '恆產', '五亩之宅', '五畝之宅'],
+      terms: ['井田', '五亩之宅', '百亩之田', '制民之产', '恒产', '恒心'],
+      chapters: ['twg-a-03'],
+      note: '《滕文公上》第三章論井田、制民之產與恒產恒心；孟子把經濟制度視為仁政的基礎。'
+    }
+  ];
 
   function passageSentences(text) {
     const clean = String(text || '').replace(/\s+/g, '');
@@ -959,6 +1060,10 @@
 
   function escapeRegExp(text) {
     return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function simplifySearchText(text) {
+    try { return toSimp ? toSimp(String(text || '')) : String(text || ''); } catch (e) { return String(text || ''); }
   }
 
   function passageQueryVariants() {
@@ -972,62 +1077,191 @@
 
   function highlightPassage(text, variants) {
     let html = esc(text);
-    [...variants].sort((a, b) => b.length - a.length).forEach(variant => {
+    [...new Set(variants.filter(Boolean))].sort((a, b) => b.length - a.length).forEach(variant => {
       const rx = new RegExp(escapeRegExp(variant), 'gi');
       html = html.replace(rx, match => `<mark>${match}</mark>`);
     });
     return html;
   }
 
-  function passageSearchMatches() {
-    const variants = passageQueryVariants();
-    if (!variants.length) return [];
-    const results = [];
-    M.chapters.forEach(ch => {
-      passageSentences(ch.passage).forEach(sentence => {
-        const lower = sentence.toLowerCase();
-        const hit = variants.find(v => lower.includes(v));
-        if (hit) results.push({ chapter: ch, sentence, hit });
-      });
+  function conceptForQuery(query) {
+    const q = simplifySearchText(query).toLowerCase();
+    if (!q) return null;
+    return SEMANTIC_CONCEPTS.find(c => c.keys.some(k => {
+      const key = simplifySearchText(k).toLowerCase();
+      return q === key || q.includes(key) || (q.length >= 2 && key.includes(q));
+    })) || null;
+  }
+
+  function dataRelatedTerms(qVariants, conceptTerms) {
+    if (!state.semanticOn) return [];
+    const counts = new Map();
+    LIBRARY_ENTRIES.forEach(entry => {
+      const text = [entry.quote, entry.summary, (entry.keywords || []).join(' '), entry.chapter.theme].join(' ');
+      const lower = text.toLowerCase();
+      if (!qVariants.some(v => lower.includes(v))) return;
+      (entry.keywords || []).forEach(k => counts.set(k, (counts.get(k) || 0) + 1));
+      (entry.chapter.themeTerms || []).forEach(k => counts.set(k, (counts.get(k) || 0) + 1));
     });
-    return results;
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k).filter(k => k && k.length >= 2).slice(0, 6);
+  }
+
+  function semanticSearchInfo() {
+    const query = state.passageQuery.trim();
+    const qVariants = passageQueryVariants();
+    if (!query || !state.semanticOn) return { query, qVariants, terms: [], concept: null, note: '', chapters: [] };
+    const concept = conceptForQuery(query);
+    const terms = [...new Set([
+      ...(concept ? concept.terms : []),
+      ...dataRelatedTerms(qVariants, concept ? concept.terms : [])
+    ].map(t => simplifySearchText(t)))].filter(t => t && t.length >= 2).slice(0, 12);
+    return { query, qVariants, terms, concept, note: concept ? concept.note : '', chapters: concept ? concept.chapters : [] };
+  }
+
+  function semanticPassageResults(info) {
+    if (!info.query) return [];
+    const results = [];
+    const termSet = info.terms.map(t => simplifySearchText(t).toLowerCase());
+    M.chapters.forEach(ch => {
+      const sentences = passageSentences(ch.passage);
+      const exact = new Set();
+      sentences.forEach(sentence => {
+        const lower = sentence.toLowerCase();
+        const hit = info.qVariants.find(v => lower.includes(v));
+        if (hit) {
+          exact.add(sentence);
+          results.push({ chapter: ch, sentence, hit, type: 'exact', score: 120 });
+        }
+      });
+      if (!state.semanticOn || !termSet.length) return;
+      const isConceptChapter = info.chapters.includes(ch.id);
+      const chosen = sentences.find(s => termSet.some(t => s.toLowerCase().includes(t)));
+      if (chosen && !exact.has(chosen)) {
+        const matched = termSet.find(t => chosen.toLowerCase().includes(t)) || '';
+        results.push({ chapter: ch, sentence: chosen, hit: matched, type: 'semantic', score: isConceptChapter ? 90 : 50 });
+      }
+    });
+    return results.sort((a, b) => b.score - a.score);
+  }
+
+  function semanticEntryResults(info) {
+    if (!info.query) return [];
+    const terms = info.terms.map(t => simplifySearchText(t).toLowerCase());
+    const results = [];
+    LIBRARY_ENTRIES.forEach(entry => {
+      const quote = String(entry.quote || '').toLowerCase();
+      const summary = String(entry.summary || '').toLowerCase();
+      const keywords = (entry.keywords || []).join(' ').toLowerCase();
+      const meta = [entry.author, entry.work, entry.school, entry.chapter.title, entry.chapter.theme, (entry.chapter.themeTerms || []).join(' ')].join(' ').toLowerCase();
+      let score = 0;
+      info.qVariants.forEach(v => {
+        if (quote.includes(v)) score += 120;
+        if (keywords.includes(v)) score += 90;
+        if (summary.includes(v)) score += 60;
+        if (meta.includes(v)) score += 30;
+      });
+      terms.forEach(t => {
+        if (quote.includes(t)) score += 24;
+        if (keywords.includes(t)) score += 20;
+        if (summary.includes(t)) score += 12;
+        if (meta.includes(t)) score += 8;
+      });
+      if (info.chapters.includes(entry.chapter.id)) score += 35;
+      if (score > 0) results.push({ entry, score });
+    });
+    return results.sort((a, b) => b.score - a.score);
+  }
+
+  function renderSemanticPanel(info) {
+    const panel = $('#semanticPanel');
+    if (!info.query || !state.semanticOn || (!info.terms.length && !info.note)) {
+      panel.hidden = true;
+      panel.innerHTML = '';
+      return;
+    }
+    const chapterButtons = info.chapters.map(id => CHAPTER_BY_ID[id]).filter(Boolean).map(ch => {
+      const v = volumeOfChapter(ch);
+      return `<button class="semantic-chapter-btn" type="button" data-search-chapter="${esc(ch.id)}">${esc(v.no)} · ${esc(ch.title)} ${esc(ch.label)}</button>`;
+    }).join('');
+    panel.hidden = false;
+    panel.innerHTML = `
+      <div class="semantic-panel-head">
+        <span class="ai-badge">AI 義理聯想</span>
+        <span class="semantic-panel-note">本地語義網絡 · 不連外部模型</span>
+      </div>
+      <p class="semantic-query">檢索「${esc(info.query)}」的義理關聯</p>
+      ${info.note ? `<p class="semantic-note">${esc(info.note)}</p>` : ''}
+      ${info.terms.length ? `<div class="semantic-terms">${info.terms.map(t => `<button class="semantic-term" type="button" data-search-term="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
+      ${chapterButtons ? `<div class="semantic-chapters"><span>相關章節</span>${chapterButtons}</div>` : ''}`;
   }
 
   function renderPassageSearch() {
-    const results = passageSearchMatches();
     const query = state.passageQuery.trim();
+    const overall = $('#searchOverall');
     const countEl = $('#passageSearchCount');
+    const entryCount = $('#entrySearchCount');
     const list = $('#passageResults');
+    const entryList = $('#entrySearchResults');
     const more = $('#passageMore');
+    const entryMore = $('#entrySearchMore');
     if (!query) {
-      countEl.textContent = '輸入檢索詞，列出原文段落';
-      list.innerHTML = '<div class="passage-empty">例如輸入「性善」「義利」「浩然之氣」或「不忍人之心」。</div>';
+      overall.textContent = '輸入檢索詞，查找原文與解讀';
+      countEl.textContent = '輸入檢索詞後列出相關原文';
+      entryCount.textContent = '輸入檢索詞後列出相關義理解讀';
+      list.innerHTML = '<div class="passage-empty">例如輸入「親親相隱」「性善」「義利」或「浩然之氣」。</div>';
+      entryList.innerHTML = '';
+      $('#semanticPanel').hidden = true;
       more.hidden = true;
+      entryMore.hidden = true;
       return;
     }
-    const variants = passageQueryVariants();
-    const chapters = new Set(results.map(r => r.chapter.id)).size;
-    const shown = results.slice(0, state.passageLimit);
-    countEl.textContent = `共 ${results.length} 段 · 跨 ${chapters} 章${results.length > shown.length ? ` · 已顯示 ${shown.length} 段` : ''}`;
-    if (!results.length) {
-      list.innerHTML = '<div class="passage-empty">沒有找到含有此詞的《孟子》原文，請換詞或縮短檢索詞。</div>';
-    } else {
-      list.innerHTML = shown.map(({ chapter, sentence, hit }) => {
-        const v = volumeOfChapter(chapter);
-        return `
-          <article class="passage-result" data-passage-chapter="${esc(chapter.id)}">
-            <div class="passage-result-top">
-              <span class="passage-result-loc"><b>${esc(v.no)}</b> · ${esc(chapter.title)} ${esc(chapter.label)}</span>
-              <span class="passage-result-theme">${esc(chapter.theme)}</span>
-            </div>
-            <blockquote>${highlightPassage(sentence, variants)}</blockquote>
-            <div class="passage-result-foot">
-              <button class="passage-result-open" type="button" data-passage-chapter="${esc(chapter.id)}">直達章頁 →</button>
-            </div>
-          </article>`;
-      }).join('');
-    }
-    more.hidden = results.length <= state.passageLimit;
+    const info = semanticSearchInfo();
+    renderSemanticPanel(info);
+    const passages = semanticPassageResults(info);
+    const entries = semanticEntryResults(info);
+    const passageChapters = new Set(passages.map(r => r.chapter.id)).size;
+    const entryChapters = new Set(entries.map(r => r.entry.chapter.id)).size;
+    const shownPassages = passages.slice(0, state.passageLimit);
+    const shownEntries = entries.slice(0, state.entrySearchLimit);
+    overall.textContent = `原文 ${passages.length} 段 · 解讀 ${entries.length} 條`;
+    countEl.textContent = `共 ${passages.length} 段 · 跨 ${passageChapters} 章${passages.length > shownPassages.length ? ` · 已顯示 ${shownPassages.length}` : ''}`;
+    entryCount.textContent = `共 ${entries.length} 條 · 跨 ${entryChapters} 章${entries.length > shownEntries.length ? ` · 已顯示 ${shownEntries.length}` : ''}`;
+    list.innerHTML = shownPassages.length ? shownPassages.map(({ chapter, sentence, hit, type }) => {
+      const v = volumeOfChapter(chapter);
+      return `
+        <article class="passage-result" data-passage-chapter="${esc(chapter.id)}">
+          <div class="passage-result-top">
+            <span class="passage-result-loc"><b>${esc(v.no)}</b> · ${esc(chapter.title)} ${esc(chapter.label)}</span>
+            <span class="passage-result-theme">${type === 'exact' ? '字面命中' : (hit ? `關聯詞：${esc(hit)}` : esc(chapter.theme))}</span>
+          </div>
+          <blockquote>${highlightPassage(sentence, type === 'exact' ? info.qVariants : [hit, ...info.qVariants])}</blockquote>
+          <div class="passage-result-foot">
+            <button class="passage-result-open" type="button" data-passage-chapter="${esc(chapter.id)}">直達章頁 →</button>
+          </div>
+        </article>`;
+    }).join('') : '<div class="passage-empty">沒有找到相關《孟子》原文；可關閉 AI 聯想或改用更短詞語。</div>';
+    entryList.innerHTML = shownEntries.length ? shownEntries.map(({ entry }) => {
+      const ch = entry.chapter;
+      const v = volumeOfChapter(ch);
+      const summary = excerptText(entry.summary || '', 110);
+      const quote = excerptText(entry.quote || '', 120);
+      const highlights = [...info.qVariants, ...info.terms.map(t => simplifySearchText(t))];
+      return `
+        <article class="semantic-entry" data-entry-chapter="${esc(ch.id)}" data-entry-era="${esc(entry.era)}">
+          <div class="semantic-entry-top">
+            <span class="semantic-entry-person"><b>${esc(entry.author)}</b><em>${esc(eraName(entry.era))}</em></span>
+            <span class="semantic-entry-loc">${esc(v.no)} · ${esc(ch.title)} ${esc(ch.label)}</span>
+          </div>
+          <p class="semantic-entry-summary">${highlightPassage(summary, highlights)}</p>
+          ${quote ? `<blockquote class="semantic-entry-quote">${highlightPassage(quote, highlights)}</blockquote>` : ''}
+          <div class="semantic-entry-foot">
+            <span>${esc(entry.work || '')}</span>
+            <button class="passage-result-open" type="button" data-entry-chapter="${esc(ch.id)}" data-entry-era="${esc(entry.era)}">直達章頁 →</button>
+          </div>
+        </article>`;
+    }).join('') : '<div class="passage-empty">沒有找到相關義理解讀。</div>';
+    more.hidden = passages.length <= state.passageLimit;
+    entryMore.hidden = entries.length <= state.entrySearchLimit;
   }
 
   /* ------------------------------------------------------------
@@ -2034,11 +2268,13 @@
     $('#passageSearchInput').addEventListener('input', event => {
       state.passageQuery = event.target.value;
       state.passageLimit = 60;
+      state.entrySearchLimit = 30;
       renderPassageSearch();
     });
     $('#passageSearchClear').addEventListener('click', () => {
       state.passageQuery = '';
       state.passageLimit = 60;
+      state.entrySearchLimit = 30;
       $('#passageSearchInput').value = '';
       renderPassageSearch();
     });
@@ -2049,6 +2285,34 @@
     $('#passageMore').addEventListener('click', () => {
       playPaperSound('tick');
       state.passageLimit += 60;
+      renderPassageSearch();
+    });
+    $('#semanticToggle').addEventListener('change', event => {
+      state.semanticOn = event.target.checked;
+      renderPassageSearch();
+    });
+    $('#semanticPanel').addEventListener('click', event => {
+      const term = event.target.closest('[data-search-term]');
+      if (term) {
+        state.passageQuery = term.dataset.searchTerm;
+        state.passageLimit = 60;
+        state.entrySearchLimit = 30;
+        $('#passageSearchInput').value = state.passageQuery;
+        renderPassageSearch();
+        return;
+      }
+      const chapter = event.target.closest('[data-search-chapter]');
+      if (chapter) navigate('chapter/' + chapter.dataset.searchChapter);
+    });
+    $('#entrySearchResults').addEventListener('click', event => {
+      const trigger = event.target.closest('[data-entry-chapter]');
+      if (!trigger) return;
+      state.pendingEra = trigger.dataset.entryEra || null;
+      navigate('chapter/' + trigger.dataset.entryChapter);
+    });
+    $('#entrySearchMore').addEventListener('click', () => {
+      playPaperSound('tick');
+      state.entrySearchLimit += 30;
       renderPassageSearch();
     });
     $('#libraryVolume').addEventListener('change', event => {
