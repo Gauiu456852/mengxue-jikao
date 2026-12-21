@@ -1367,7 +1367,64 @@ html.lang-pending body { visibility: hidden; }
   cursor: pointer;
 }
 .passage-search-clear:hover { color: var(--cinnabar); }
+.passage-search-actions { display: flex; align-items: center; gap: 12px; }
+.semantic-toggle { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-faint); font-size: 9px; letter-spacing: .04em; cursor: pointer; }
+.semantic-toggle input { accent-color: var(--cinnabar); width: 12px; height: 12px; }
+.semantic-panel {
+  margin: 4px 0 18px;
+  padding: 14px 16px;
+  border: 1px solid rgba(83, 63, 37, .16);
+  border-left: 3px solid rgba(157, 59, 47, .48);
+  background: linear-gradient(135deg, rgba(255, 252, 245, .68), rgba(241, 232, 215, .5));
+}
+.semantic-panel-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 7px; }
+.semantic-panel-note { color: var(--ink-ghost); font-size: 8.5px; letter-spacing: .04em; }
+.semantic-query { color: var(--ink-soft); font-size: 11px; margin-bottom: 6px; }
+.semantic-note { color: var(--ink-faint); font-size: 11px; line-height: 1.85; text-align: justify; margin-bottom: 9px; }
+.semantic-terms { display: flex; flex-wrap: wrap; gap: 6px; margin: 7px 0; }
+.semantic-term {
+  appearance: none;
+  border: 1px solid rgba(157, 59, 47, .22);
+  background: rgba(255, 252, 245, .5);
+  color: var(--ink-soft);
+  font-size: 9px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+.semantic-term:hover { color: var(--cinnabar); border-color: rgba(157, 59, 47, .45); }
+.semantic-chapters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; color: var(--ink-ghost); font-size: 8.5px; }
+.semantic-chapter-btn {
+  appearance: none;
+  border: 1px solid rgba(83, 63, 37, .16);
+  background: transparent;
+  color: var(--ink-faint);
+  padding: 4px 8px;
+  font-size: 8.5px;
+  cursor: pointer;
+}
+.semantic-chapter-btn:hover { color: var(--cinnabar); border-color: rgba(157, 59, 47, .35); }
+.passage-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 20px 0 9px; padding-bottom: 6px; border-bottom: 1px solid rgba(83, 63, 37, .13); }
+.passage-section-head h3 { font-family: var(--kai); font-size: 17px; font-weight: 500; letter-spacing: .1em; color: var(--ink-soft); }
+.passage-section-head p { color: var(--ink-faint); font-size: 9px; letter-spacing: .04em; }
 .passage-results { display: flex; flex-direction: column; gap: 9px; }
+.semantic-entries { display: flex; flex-direction: column; gap: 8px; }
+.semantic-entry {
+  padding: 12px 14px;
+  background: rgba(255, 253, 248, .52);
+  border: 1px solid rgba(83, 63, 37, .11);
+  cursor: pointer;
+  transition: border-color .25s, background .25s;
+}
+.semantic-entry:hover { border-color: rgba(157, 59, 47, .28); background: rgba(255, 254, 250, .88); }
+.semantic-entry-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+.semantic-entry-person { display: inline-flex; align-items: baseline; gap: 7px; }
+.semantic-entry-person b { font-family: var(--kai); font-size: 14px; font-weight: 500; color: var(--ink); }
+.semantic-entry-person em { font-size: 8.5px; font-style: normal; color: var(--cinnabar); }
+.semantic-entry-loc { color: var(--ink-ghost); font-size: 8.5px; }
+.semantic-entry-summary { color: var(--ink-faint); font-size: 10.5px; line-height: 1.75; text-align: justify; margin: 0 0 5px; }
+.semantic-entry-quote { margin: 0; padding-left: 9px; border-left: 2px solid rgba(83, 63, 37, .16); color: var(--ink-soft); font-family: var(--kai); font-size: 12px; line-height: 1.75; }
+.semantic-entry-summary mark, .semantic-entry-quote mark { background: rgba(157, 59, 47, .14); color: var(--cinnabar-deep); padding: 0 1px; }
+.semantic-entry-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 7px; color: var(--ink-ghost); font-size: 8.5px; }
 .passage-result {
   position: relative;
   padding: 14px 16px 13px;
@@ -2791,6 +2848,11 @@ html.lang-pending body { visibility: hidden; }
   .passage-search-workbench { padding: 14px; }
   .passage-result { padding: 12px 12px 11px; }
   .passage-result blockquote { font-size: 13px; }
+  .passage-search-actions { gap: 8px; }
+  .passage-section-head h3 { font-size: 15px; }
+  .semantic-panel { padding: 11px 12px; }
+  .semantic-entry { padding: 11px 11px; }
+  .semantic-entry-summary { font-size: 10px; }
   .user-modal { width: calc(100vw - 18px); max-height: calc(100svh - 20px); }
   .user-head { padding: 15px 15px 12px; }
   .user-head h2 { font-size: 22px; }
