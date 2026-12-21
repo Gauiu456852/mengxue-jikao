@@ -14,6 +14,24 @@
   const CHAPTER_BY_ID = Object.fromEntries(M.chapters.map(c => [c.id, c]));
   const PART_ORDER = { '上': 0, '下': 1 };
   const USER_ENTRY_KEY = 'mx-user-entries-v1';
+const AI_CONFIG_KEY = 'mx-ai-api-v1';
+const DEFAULT_AI_CONFIG = { baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat', apiKey: '', enabled: true };
+function readAiConfig() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(AI_CONFIG_KEY) || '{}');
+    return {
+      baseUrl: String(raw.baseUrl || DEFAULT_AI_CONFIG.baseUrl),
+      model: String(raw.model || DEFAULT_AI_CONFIG.model),
+      apiKey: String(raw.apiKey || ''),
+      enabled: raw.enabled !== false
+    };
+  } catch (e) {
+    return { ...DEFAULT_AI_CONFIG };
+  }
+}
+function writeAiConfig(config) {
+  try { localStorage.setItem(AI_CONFIG_KEY, JSON.stringify(config)); } catch (e) { /* 隱私模式下可能無法儲存 */ }
+}
   const USER_ENTRY_MAP = new Map();
   readUserEntries().forEach(raw => {
     const ch = CHAPTER_BY_ID[raw.chapterId];
@@ -200,6 +218,13 @@
     passageLimit: 60,
     entrySearchLimit: 30,
     semanticOn: true,
+    aiConfig: readAiConfig(),
+    aiExpansion: null,
+    aiLoading: false,
+    aiError: '',
+    aiSeq: 0,
+    aiTimer: null,
+    aiAbort: null,
     pendingEra: null,
     userEditingId: null
   };
@@ -402,6 +427,7 @@
     if (state.passageQuery) {
       state.passageQuery = '';
       if ($('#passageSearchInput')) $('#passageSearchInput').value = '';
+      clearAiState();
       if (state.view === 'passages') renderPassageSearch();
     }
   }
@@ -1109,13 +1135,17 @@
   function semanticSearchInfo() {
     const query = state.passageQuery.trim();
     const qVariants = passageQueryVariants();
-    if (!query || !state.semanticOn) return { query, qVariants, terms: [], concept: null, note: '', chapters: [] };
+    if (!query || !state.semanticOn) return { query, qVariants, terms: [], concept: null, note: '', chapters: [], apiUsed: false };
     const concept = conceptForQuery(query);
+    const ai = state.aiExpansion && state.aiExpansion.query === query ? state.aiExpansion : null;
     const terms = [...new Set([
+      ...(ai ? ai.terms : []),
       ...(concept ? concept.terms : []),
       ...dataRelatedTerms(qVariants, concept ? concept.terms : [])
-    ].map(t => simplifySearchText(t)))].filter(t => t && t.length >= 2).slice(0, 12);
-    return { query, qVariants, terms, concept, note: concept ? concept.note : '', chapters: concept ? concept.chapters : [] };
+    ].map(t => simplifySearchText(t)))].filter(t => t && t.length >= 2).slice(0, 16);
+    const chapters = [...new Set([...(concept ? concept.chapters : []), ...(ai ? ai.chapters : [])])];
+    const notes = [concept ? concept.note : '', ai ? ai.note : ''].filter(Boolean);
+    return { query, qVariants, terms, concept, note: notes.join('\n\n'), chapters, apiUsed: Boolean(ai) };
   }
 
   function semanticPassageResults(info) {
@@ -1174,7 +1204,7 @@
 
   function renderSemanticPanel(info) {
     const panel = $('#semanticPanel');
-    if (!info.query || !state.semanticOn || (!info.terms.length && !info.note)) {
+    if (!info.query || !state.semanticOn || (!info.terms.length && !info.note && !state.aiLoading && !state.aiError)) {
       panel.hidden = true;
       panel.innerHTML = '';
       return;
@@ -1183,13 +1213,16 @@
       const v = volumeOfChapter(ch);
       return `<button class="semantic-chapter-btn" type="button" data-search-chapter="${esc(ch.id)}">${esc(v.no)} · ${esc(ch.title)} ${esc(ch.label)}</button>`;
     }).join('');
+    const modelLabel = info.apiUsed ? '本地 + API 義理擴展' : '本地語義網絡';
+    const apiState = state.aiLoading ? ' · API 擴展中…' : (state.aiError ? ' · API 失敗' : (aiConfigReady() ? ' · AI 接口已設定' : ''));
     panel.hidden = false;
     panel.innerHTML = `
       <div class="semantic-panel-head">
         <span class="ai-badge">AI 義理聯想</span>
-        <span class="semantic-panel-note">本地語義網絡 · 不連外部模型</span>
+        <span class="semantic-panel-note">${modelLabel}${apiState}</span>
       </div>
       <p class="semantic-query">檢索「${esc(info.query)}」的義理關聯</p>
+      ${state.aiError ? `<p class="semantic-api-error">API 擴展失敗：${esc(state.aiError)}。以下仍為本地檢索結果。</p>` : ''}
       ${info.note ? `<p class="semantic-note">${esc(info.note)}</p>` : ''}
       ${info.terms.length ? `<div class="semantic-terms">${info.terms.map(t => `<button class="semantic-term" type="button" data-search-term="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
       ${chapterButtons ? `<div class="semantic-chapters"><span>相關章節</span>${chapterButtons}</div>` : ''}`;
@@ -1262,6 +1295,196 @@
     }).join('') : '<div class="passage-empty">沒有找到相關義理解讀。</div>';
     more.hidden = passages.length <= state.passageLimit;
     entryMore.hidden = entries.length <= state.entrySearchLimit;
+  }
+
+  function aiConfigReady() {
+    const c = state.aiConfig;
+    return Boolean(c && c.enabled && c.apiKey && c.baseUrl && c.model);
+  }
+
+  function aiEndpoint(base) {
+    let url = String(base || '').trim().replace(/\/+$/, '');
+    if (!/\/chat\/completions$/.test(url)) url += '/chat/completions';
+    return url;
+  }
+
+  async function aiChat(config, messages, maxTokens = 600, signal) {
+    const res = await fetch(aiEndpoint(config.baseUrl), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.apiKey}` },
+      body: JSON.stringify({ model: config.model, messages, temperature: 0.2, max_tokens: maxTokens }),
+      signal
+    });
+    const text = await res.text();
+    if (!res.ok) throw new Error(`HTTP ${res.status} ${text.slice(0, 140)}`);
+    let data;
+    try { data = JSON.parse(text); } catch (e) { throw new Error('接口回傳的不是 JSON'); }
+    return data.choices?.[0]?.message?.content || data.choices?.[0]?.text || '';
+  }
+
+  function parseAiExpansion(content) {
+    let text = String(content || '').trim();
+    text = text.replace(/^```(?:json)?\s*/i, '').replace(/```$/i, '').trim();
+    let obj;
+    try { obj = JSON.parse(text); } catch (e) {
+      const start = text.indexOf('{');
+      const end = text.lastIndexOf('}');
+      if (start >= 0 && end > start) {
+        try { obj = JSON.parse(text.slice(start, end + 1)); } catch (e2) { /* fall through */ }
+      }
+    }
+    if (!obj || typeof obj !== 'object') throw new Error('AI 回傳格式無法解析');
+    const terms = Array.isArray(obj.terms) ? obj.terms.map(x => String(x).trim()).filter(Boolean).slice(0, 14) : [];
+    const chapters = Array.isArray(obj.chapters) ? obj.chapters.map(x => String(x).trim()).filter(Boolean).slice(0, 4) : [];
+    const note = typeof obj.note === 'string' ? obj.note.trim().slice(0, 500) : '';
+    return { terms, chapters, note };
+  }
+
+  function resolveChapterRefs(refs) {
+    const out = [];
+    (refs || []).forEach(ref => {
+      if (CHAPTER_BY_ID[ref]) { out.push(ref); return; }
+      const s = simplifySearchText(ref).replace(/[《》\s·「」『』]/g, '');
+      const ch = M.chapters.find(c => {
+        const title = simplifySearchText(c.title).replace(/\s/g, '');
+        const label = simplifySearchText(c.label).replace(/\s/g, '');
+        return s.includes(title + label) || s === title + label || s === label;
+      });
+      if (ch) out.push(ch.id);
+    });
+    return [...new Set(out)];
+  }
+
+  function clearAiState() {
+    if (state.aiTimer) { clearTimeout(state.aiTimer); state.aiTimer = null; }
+    if (state.aiAbort) { state.aiAbort.abort(); state.aiAbort = null; }
+    state.aiExpansion = null;
+    state.aiError = '';
+    state.aiLoading = false;
+    state.aiSeq += 1;
+  }
+
+  function scheduleAiExpansion() {
+    const query = state.passageQuery.trim();
+    if (state.aiTimer) { clearTimeout(state.aiTimer); state.aiTimer = null; }
+    if (state.aiAbort) { state.aiAbort.abort(); state.aiAbort = null; }
+    state.aiExpansion = null;
+    state.aiError = '';
+    state.aiLoading = false;
+    state.aiSeq += 1;
+    if (!query || !state.semanticOn || !aiConfigReady()) {
+      renderPassageSearch();
+      return;
+    }
+    state.aiLoading = true;
+    renderPassageSearch();
+    state.aiTimer = setTimeout(() => requestAiExpansion(query), 650);
+  }
+
+  async function requestAiExpansion(query) {
+    const seq = state.aiSeq;
+    const controller = new AbortController();
+    state.aiAbort = controller;
+    const timeout = setTimeout(() => controller.abort(), 30000);
+    const prompt = `你是《孟子》義理檢索助手。請只返回一個 JSON 物件，不要 markdown、不要解釋。格式為：{"terms":["..."],"chapters":["..."],"note":"..."}。\n檢索詞：${query}\n要求：\n1. terms 給 5-10 個與檢索詞在義理上相關的詞語，可包含《孟子》原文詞、同義詞、相關概念（如親親相隱可聯想到桃應、竊負而逃、父子、經權）。\n2. chapters 列出《孟子》最相關的章節 1-3 個，用「篇名+第X章」格式，例如「盡心上第三十五章」。\n3. note 用繁體中文 100-180 字說明此詞與《孟子》的義理關聯；不得虛構《孟子》原文。`;
+    try {
+      const content = await aiChat(state.aiConfig, [
+        { role: 'system', content: '你是嚴謹的中國哲學文獻檢索助手，只輸出有效 JSON。' },
+        { role: 'user', content: prompt }
+      ], 600, controller.signal);
+      if (seq !== state.aiSeq || state.passageQuery.trim() !== query) return;
+      const parsed = parseAiExpansion(content);
+      state.aiExpansion = { query, terms: parsed.terms, chapters: resolveChapterRefs(parsed.chapters), note: parsed.note };
+      state.aiError = '';
+    } catch (e) {
+      if (seq !== state.aiSeq) return;
+      state.aiError = e && e.name === 'AbortError' ? '請求逾時或已取消' : (e && e.message ? e.message : '未知錯誤');
+    } finally {
+      clearTimeout(timeout);
+      if (seq === state.aiSeq) {
+        state.aiLoading = false;
+        state.aiAbort = null;
+        state.aiTimer = null;
+        renderPassageSearch();
+      }
+    }
+  }
+
+  function updateAiApiStatus() {
+    const el = $('#aiApiStatus');
+    if (!el) return;
+    const c = state.aiConfig;
+    el.textContent = !c || !c.apiKey ? '未設定' : (c.enabled ? '已啟用' : '已停用');
+  }
+
+  function openAiApiModal() {
+    playPaperSound('page');
+    lastFocused = document.activeElement;
+    const c = state.aiConfig;
+    $('#aiApiBase').value = c.baseUrl;
+    $('#aiApiModel').value = c.model;
+    $('#aiApiKey').value = c.apiKey;
+    $('#aiApiEnable').checked = c.enabled;
+    $('#aiApiTestStatus').textContent = '';
+    $('#aiApiTestStatus').className = 'ai-api-test-status';
+    const modal = $('#aiApiModal');
+    const scrim = $('#aiApiScrim');
+    scrim.hidden = false;
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden', 'false');
+    requestAnimationFrame(() => scrim.classList.add('is-visible'));
+    document.body.classList.add('is-modal-open');
+    setTimeout(() => $('#aiApiKey').focus(), 120);
+  }
+
+  function closeAiApiModal() {
+    const modal = $('#aiApiModal');
+    if (!modal.classList.contains('is-open')) return;
+    playPaperSound('flip');
+    const scrim = $('#aiApiScrim');
+    modal.classList.remove('is-open');
+    modal.setAttribute('aria-hidden', 'true');
+    scrim.classList.remove('is-visible');
+    setTimeout(() => { scrim.hidden = true; }, 320);
+    document.body.classList.remove('is-modal-open');
+    if (lastFocused && lastFocused.focus) lastFocused.focus();
+  }
+
+  function readAiApiForm() {
+    return {
+      baseUrl: ($('#aiApiBase').value || '').trim() || DEFAULT_AI_CONFIG.baseUrl,
+      model: ($('#aiApiModel').value || '').trim() || DEFAULT_AI_CONFIG.model,
+      apiKey: ($('#aiApiKey').value || '').trim(),
+      enabled: $('#aiApiEnable').checked
+    };
+  }
+
+  function saveAiApiConfig() {
+    state.aiConfig = readAiApiForm();
+    writeAiConfig(state.aiConfig);
+    updateAiApiStatus();
+    closeAiApiModal();
+    if (state.view === 'passages') scheduleAiExpansion();
+  }
+
+  async function testAiApiConnection() {
+    const status = $('#aiApiTestStatus');
+    const config = readAiApiForm();
+    if (!config.apiKey) {
+      status.textContent = '請先填寫 API Key';
+      status.className = 'ai-api-test-status is-error';
+      return;
+    }
+    status.textContent = '正在測試…';
+    status.className = 'ai-api-test-status';
+    try {
+      const content = await aiChat(config, [{ role: 'user', content: '只回覆 OK' }], 8);
+      status.textContent = content ? `連線成功：${String(content).slice(0, 50)}` : '連線成功，但沒有回傳文字';
+      status.className = 'ai-api-test-status is-ok';
+    } catch (e) {
+      status.textContent = `連線失敗：${e.message || e}`;
+      status.className = 'ai-api-test-status is-error';
+    }
   }
 
   /* ------------------------------------------------------------
@@ -1713,6 +1936,7 @@
     if ($('#aiModal').classList.contains('is-open')) closeAI();
     if ($('#aboutModal').classList.contains('is-open')) closeAbout();
     if ($('#userModal').classList.contains('is-open')) closeUserEntry();
+    if ($('#aiApiModal').classList.contains('is-open')) closeAiApiModal();
     if ($('#passageDrawer').classList.contains('is-open')) closeDrawer();
     closeTray();
   }
@@ -2269,13 +2493,14 @@
       state.passageQuery = event.target.value;
       state.passageLimit = 60;
       state.entrySearchLimit = 30;
-      renderPassageSearch();
+      scheduleAiExpansion();
     });
     $('#passageSearchClear').addEventListener('click', () => {
       state.passageQuery = '';
       state.passageLimit = 60;
       state.entrySearchLimit = 30;
       $('#passageSearchInput').value = '';
+      clearAiState();
       renderPassageSearch();
     });
     $('#passageResults').addEventListener('click', event => {
@@ -2289,8 +2514,27 @@
     });
     $('#semanticToggle').addEventListener('change', event => {
       state.semanticOn = event.target.checked;
-      renderPassageSearch();
+      if (!state.semanticOn) clearAiState();
+      if (state.semanticOn) scheduleAiExpansion();
+      else renderPassageSearch();
     });
+    $('#aiApiBtn').addEventListener('click', openAiApiModal);
+    $('#aiApiScrim').addEventListener('click', closeAiApiModal);
+    $('#aiApiClose').addEventListener('click', closeAiApiModal);
+    $('#aiApiCancel').addEventListener('click', closeAiApiModal);
+    $('#aiApiForm').addEventListener('submit', event => {
+      event.preventDefault();
+      saveAiApiConfig();
+    });
+    $('#aiApiClear').addEventListener('click', () => {
+      state.aiConfig = { ...DEFAULT_AI_CONFIG };
+      writeAiConfig(state.aiConfig);
+      clearAiState();
+      updateAiApiStatus();
+      closeAiApiModal();
+      if (state.view === 'passages') renderPassageSearch();
+    });
+    $('#aiApiTest').addEventListener('click', testAiApiConnection);
     $('#semanticPanel').addEventListener('click', event => {
       const term = event.target.closest('[data-search-term]');
       if (term) {
@@ -2298,7 +2542,7 @@
         state.passageLimit = 60;
         state.entrySearchLimit = 30;
         $('#passageSearchInput').value = state.passageQuery;
-        renderPassageSearch();
+        scheduleAiExpansion();
         return;
       }
       const chapter = event.target.closest('[data-search-chapter]');
@@ -2434,6 +2678,10 @@
         closeAbout();
         return;
       }
+      if ($('#aiApiModal').classList.contains('is-open')) {
+        closeAiApiModal();
+        return;
+      }
       if ($('#passageDrawer').classList.contains('is-open')) {
         closeDrawer();
         return;
@@ -2459,6 +2707,7 @@
     bindEvents();
     updateShelfInstruction();
     updateSoundToggle();
+    updateAiApiStatus();
     document.body.dataset.view = 'cover';
     if (!location.hash) {
       // 保留乾淨的首次封面；不主動寫入 hash
