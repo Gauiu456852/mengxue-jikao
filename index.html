@@ -28,7 +28,7 @@
       <button class="lang-toggle" id="langToggle" type="button" aria-label="切換繁體字與簡體字" aria-pressed="false">
         <span data-lang="trad">繁</span><i aria-hidden="true"></i><span data-lang="simp">簡</span>
       </button>
-      <button class="text-btn" id="passageSearchBtn" type="button">原文</button>
+      <button class="text-btn" id="passageSearchBtn" type="button">檢索</button>
       <button class="text-btn" id="libraryBtn" type="button">解讀庫</button>
       <button class="text-btn" id="aboutBtn" type="button">凡例</button>
       <button class="text-btn top-shelf-btn" id="shelfBtn" type="button">書架</button>
@@ -178,24 +178,43 @@
     </section>
 
     <!-- 原文檢索 -->
-    <section class="view passage-search-view" id="passageSearchView" data-view="passages" aria-label="孟子原文檢索">
+    <section class="view passage-search-view" id="passageSearchView" data-view="passages" aria-label="孟子義理檢索">
       <div class="passage-search-head">
-        <p class="eyebrow">孟子 · 原文詞彙檢索</p>
-        <h2>原文檢索</h2>
-        <p class="passage-search-intro">輸入詞彙，將《孟子》全書中含有該詞的原文段落逐一列出；點擊任一段，可直接回到該章的解讀界面。</p>
+        <p class="eyebrow">孟子 · 原文與義理檢索</p>
+        <h2>義理檢索</h2>
+        <p class="passage-search-intro">不限字面。輸入詞彙後，系統會按義理關聯擴展相關詞、相關章節與歷代解讀，例如搜「親親相隱」可找到《盡心上》桃應問舜的章節及相關注釋。</p>
       </div>
       <div class="passage-search-workbench">
         <label class="passage-search-box">
           <span aria-hidden="true">檢</span>
-          <input id="passageSearchInput" type="search" placeholder="例：性善、義利、浩然之氣、不忍人之心" autocomplete="off" aria-label="檢索孟子原文">
+          <input id="passageSearchInput" type="search" placeholder="例：親親相隱、性善、義利、浩然之氣" autocomplete="off" aria-label="檢索孟子原文與義理">
         </label>
         <div class="passage-search-meta">
-          <p id="passageSearchCount">輸入檢索詞，列出原文段落</p>
-          <button class="passage-search-clear" id="passageSearchClear" type="button">清除</button>
+          <p id="searchOverall">輸入檢索詞，查找原文與解讀</p>
+          <div class="passage-search-actions">
+            <label class="semantic-toggle" title="按本地義理概念圖與關鍵詞共現擴展">
+              <input id="semanticToggle" type="checkbox" checked>
+              <span>AI 義理聯想</span>
+            </label>
+            <button class="passage-search-clear" id="passageSearchClear" type="button">清除</button>
+          </div>
+        </div>
+        <div class="semantic-panel" id="semanticPanel" hidden></div>
+        <div class="passage-section-head">
+          <h3>相關原文</h3>
+          <p id="passageSearchCount">輸入檢索詞後列出相關原文</p>
         </div>
         <div class="passage-results" id="passageResults"></div>
         <div class="passage-more-wrap">
-          <button class="passage-more" id="passageMore" type="button" hidden>載入更多</button>
+          <button class="passage-more" id="passageMore" type="button" hidden>載入更多原文</button>
+        </div>
+        <div class="passage-section-head">
+          <h3>相關解讀</h3>
+          <p id="entrySearchCount">輸入檢索詞後列出相關義理解讀</p>
+        </div>
+        <div class="semantic-entries" id="entrySearchResults"></div>
+        <div class="passage-more-wrap">
+          <button class="passage-more" id="entrySearchMore" type="button" hidden>載入更多解讀</button>
         </div>
       </div>
     </section>
@@ -434,8 +453,8 @@
         <p>全站界面、章句、注文與 AI 報告均可切換繁體／簡體。轉換由本地 OpenCC 完成，不聯網；默認繁體，選擇會記憶於本機。繁簡為顯示方式，不改變原文用字與異體處理。</p>
       </section>
       <section>
-        <h3>八、原文檢索</h3>
-        <p>頂欄「原文」按詞檢索《孟子》全書原文，將含有該詞的句子逐條列出並高亮；點擊任一條目即可直接進入對應章頁的解讀界面。檢索可跨繁簡輸入，結果按篇卷章次排列。</p>
+        <h3>八、義理檢索</h3>
+        <p>頂欄「檢索」不限字面：除了原文詞句，還會按義理關聯擴展相關詞、相關章節與歷代解讀。例如檢索「親親相隱」，即使《孟子》原文沒有此四字，也會連到《盡心上》桃應問舜的章節及相關注釋。結果分「相關原文」與「相關解讀」兩層，點擊即可直達章頁；並可切換本地 AI 義理聯想（概念圖與關鍵詞共現，不連外部模型）。</p>
       </section>
       <div class="about-sign">
         <span class="mini-seal">輯</span>
