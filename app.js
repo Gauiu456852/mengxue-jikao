@@ -1132,26 +1132,45 @@ function writeAiConfig(config) {
     return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k).filter(k => k && k.length >= 2).slice(0, 6);
   }
 
+  function termWeights(terms) {
+    const docs = LIBRARY_ENTRIES;
+    const total = docs.length || 1;
+    const df = new Map(terms.map(t => [t, 0]));
+    docs.forEach(entry => {
+      const text = [entry.quote, entry.summary, (entry.keywords || []).join(' '), entry.chapter.theme].join(' ').toLowerCase();
+      terms.forEach(t => { if (text.includes(t)) df.set(t, df.get(t) + 1); });
+    });
+    const weights = {};
+    terms.forEach(t => { weights[t] = Math.log((total + 1) / (df.get(t) + 1)) + 0.35; });
+    return weights;
+  }
+
   function semanticSearchInfo() {
     const query = state.passageQuery.trim();
     const qVariants = passageQueryVariants();
-    if (!query || !state.semanticOn) return { query, qVariants, terms: [], concept: null, note: '', chapters: [], apiUsed: false };
+    if (!query || !state.semanticOn) return { query, qVariants, terms: [], coreTerms: [], relatedTerms: [], weights: {}, concept: null, note: '', chapters: [], apiUsed: false };
     const concept = conceptForQuery(query);
     const ai = state.aiExpansion && state.aiExpansion.query === query ? state.aiExpansion : null;
-    const terms = [...new Set([
-      ...(ai ? ai.terms : []),
-      ...(concept ? concept.terms : []),
-      ...dataRelatedTerms(qVariants, concept ? concept.terms : [])
-    ].map(t => simplifySearchText(t)))].filter(t => t && t.length >= 2).slice(0, 16);
+    const clean = list => [...new Set(list.map(t => simplifySearchText(t)).filter(t => t && t.length >= 2))];
+    const conceptTerms = clean(concept ? concept.terms : []);
+    const aiTerms = clean(ai ? ai.terms : []);
+    const dataTerms = clean(dataRelatedTerms(qVariants, conceptTerms));
+    const coreTerms = clean([
+      ...aiTerms.slice(0, 5),
+      ...conceptTerms.slice(0, 5),
+      ...(concept ? [] : dataTerms.slice(0, 5))
+    ]);
+    const relatedTerms = clean([...aiTerms.slice(5), ...conceptTerms.slice(5), ...dataTerms]).filter(t => !coreTerms.includes(t));
+    const terms = [...coreTerms, ...relatedTerms].slice(0, 18);
     const chapters = [...new Set([...(concept ? concept.chapters : []), ...(ai ? ai.chapters : [])])];
     const notes = [concept ? concept.note : '', ai ? ai.note : ''].filter(Boolean);
-    return { query, qVariants, terms, concept, note: notes.join('\n\n'), chapters, apiUsed: Boolean(ai) };
+    return { query, qVariants, terms, coreTerms, relatedTerms, weights: termWeights(terms), concept, note: notes.join('\n\n'), chapters, apiUsed: Boolean(ai) };
   }
 
   function semanticPassageResults(info) {
     if (!info.query) return [];
     const results = [];
-    const termSet = info.terms.map(t => simplifySearchText(t).toLowerCase());
+    const coreSet = info.coreTerms.map(t => simplifySearchText(t).toLowerCase());
     M.chapters.forEach(ch => {
       const sentences = passageSentences(ch.passage);
       const exact = new Set();
@@ -1160,23 +1179,29 @@ function writeAiConfig(config) {
         const hit = info.qVariants.find(v => lower.includes(v));
         if (hit) {
           exact.add(sentence);
-          results.push({ chapter: ch, sentence, hit, type: 'exact', score: 120 });
+          results.push({ chapter: ch, sentence, hit, type: 'exact', score: 300 });
         }
       });
-      if (!state.semanticOn || !termSet.length) return;
+      if (!state.semanticOn || !coreSet.length) return;
+      if (info.chapters.length && !info.chapters.includes(ch.id)) return;
       const isConceptChapter = info.chapters.includes(ch.id);
-      const chosen = sentences.find(s => termSet.some(t => s.toLowerCase().includes(t)));
+      const chosen = sentences.find(s => coreSet.some(t => s.toLowerCase().includes(t)));
       if (chosen && !exact.has(chosen)) {
-        const matched = termSet.find(t => chosen.toLowerCase().includes(t)) || '';
-        results.push({ chapter: ch, sentence: chosen, hit: matched, type: 'semantic', score: isConceptChapter ? 90 : 50 });
+        const matched = coreSet.find(t => chosen.toLowerCase().includes(t)) || '';
+        const weight = info.weights[matched] || 0.35;
+        results.push({ chapter: ch, sentence: chosen, hit: matched, type: 'semantic', score: (isConceptChapter ? 240 : 130) + weight * 10 });
       }
     });
-    return results.sort((a, b) => b.score - a.score);
+    results.sort((a, b) => b.score - a.score);
+    const max = results[0]?.score || 1;
+    results.forEach(r => { r.relevance = Math.max(1, Math.min(100, Math.round(r.score / max * 100))); });
+    return results;
   }
 
   function semanticEntryResults(info) {
     if (!info.query) return [];
-    const terms = info.terms.map(t => simplifySearchText(t).toLowerCase());
+    const coreTerms = info.coreTerms.map(t => t.toLowerCase());
+    const relatedTerms = info.relatedTerms.map(t => t.toLowerCase());
     const results = [];
     LIBRARY_ENTRIES.forEach(entry => {
       const quote = String(entry.quote || '').toLowerCase();
@@ -1184,22 +1209,36 @@ function writeAiConfig(config) {
       const keywords = (entry.keywords || []).join(' ').toLowerCase();
       const meta = [entry.author, entry.work, entry.school, entry.chapter.title, entry.chapter.theme, (entry.chapter.themeTerms || []).join(' ')].join(' ').toLowerCase();
       let score = 0;
+      let strong = false;
       info.qVariants.forEach(v => {
-        if (quote.includes(v)) score += 120;
-        if (keywords.includes(v)) score += 90;
-        if (summary.includes(v)) score += 60;
-        if (meta.includes(v)) score += 30;
+        if (quote.includes(v)) { score += 260; strong = true; }
+        if (keywords.includes(v)) { score += 200; strong = true; }
+        if (summary.includes(v)) { score += 130; strong = true; }
+        if (meta.includes(v)) { score += 70; strong = true; }
       });
-      terms.forEach(t => {
-        if (quote.includes(t)) score += 24;
-        if (keywords.includes(t)) score += 20;
-        if (summary.includes(t)) score += 12;
-        if (meta.includes(t)) score += 8;
+      coreTerms.forEach(t => {
+        const w = info.weights[t] || 1;
+        if (quote.includes(t)) { score += 70 * w; strong = true; }
+        if (keywords.includes(t)) { score += 55 * w; strong = true; }
+        if (summary.includes(t)) { score += 35 * w; strong = true; }
+        if (meta.includes(t)) { score += 15 * w; }
       });
-      if (info.chapters.includes(entry.chapter.id)) score += 35;
-      if (score > 0) results.push({ entry, score });
+      const conceptMatch = info.chapters.includes(entry.chapter.id);
+      if (conceptMatch) { score += 1000; strong = true; }
+      if (!strong) return;
+      relatedTerms.forEach(t => {
+        const w = info.weights[t] || 1;
+        if (quote.includes(t)) score += 9 * w;
+        if (keywords.includes(t)) score += 7 * w;
+        if (summary.includes(t)) score += 4 * w;
+        if (meta.includes(t)) score += 2 * w;
+      });
+      results.push({ entry, score });
     });
-    return results.sort((a, b) => b.score - a.score);
+    results.sort((a, b) => b.score - a.score);
+    const max = results[0]?.score || 1;
+    results.forEach(r => { r.relevance = Math.max(1, Math.min(100, Math.round(r.score / max * 100))); });
+    return results;
   }
 
   function renderSemanticPanel(info) {
@@ -1224,7 +1263,7 @@ function writeAiConfig(config) {
       <p class="semantic-query">檢索「${esc(info.query)}」的義理關聯</p>
       ${state.aiError ? `<p class="semantic-api-error">API 擴展失敗：${esc(state.aiError)}。以下仍為本地檢索結果。</p>` : ''}
       ${info.note ? `<p class="semantic-note">${esc(info.note)}</p>` : ''}
-      ${info.terms.length ? `<div class="semantic-terms">${info.terms.map(t => `<button class="semantic-term" type="button" data-search-term="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
+      ${info.terms.length ? `<div class="semantic-terms">${info.terms.map(t => `<button class="semantic-term${info.coreTerms.includes(t) ? ' is-core' : ''}" type="button" data-search-term="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
       ${chapterButtons ? `<div class="semantic-chapters"><span>相關章節</span>${chapterButtons}</div>` : ''}`;
   }
 
@@ -1259,13 +1298,13 @@ function writeAiConfig(config) {
     overall.textContent = `原文 ${passages.length} 段 · 解讀 ${entries.length} 條`;
     countEl.textContent = `共 ${passages.length} 段 · 跨 ${passageChapters} 章${passages.length > shownPassages.length ? ` · 已顯示 ${shownPassages.length}` : ''}`;
     entryCount.textContent = `共 ${entries.length} 條 · 跨 ${entryChapters} 章${entries.length > shownEntries.length ? ` · 已顯示 ${shownEntries.length}` : ''}`;
-    list.innerHTML = shownPassages.length ? shownPassages.map(({ chapter, sentence, hit, type }) => {
+    list.innerHTML = shownPassages.length ? shownPassages.map(({ chapter, sentence, hit, type, relevance }) => {
       const v = volumeOfChapter(chapter);
       return `
         <article class="passage-result" data-passage-chapter="${esc(chapter.id)}">
           <div class="passage-result-top">
             <span class="passage-result-loc"><b>${esc(v.no)}</b> · ${esc(chapter.title)} ${esc(chapter.label)}</span>
-            <span class="passage-result-theme">${type === 'exact' ? '字面命中' : (hit ? `關聯詞：${esc(hit)}` : esc(chapter.theme))}</span>
+            <span class="passage-result-theme">${type === 'exact' ? '字面命中' : '義理關聯'} · 相關度 ${relevance}%${hit ? ` · ${esc(hit)}` : ''}</span>
           </div>
           <blockquote>${highlightPassage(sentence, type === 'exact' ? info.qVariants : [hit, ...info.qVariants])}</blockquote>
           <div class="passage-result-foot">
@@ -1273,7 +1312,7 @@ function writeAiConfig(config) {
           </div>
         </article>`;
     }).join('') : '<div class="passage-empty">沒有找到相關《孟子》原文；可關閉 AI 聯想或改用更短詞語。</div>';
-    entryList.innerHTML = shownEntries.length ? shownEntries.map(({ entry }) => {
+    entryList.innerHTML = shownEntries.length ? shownEntries.map(({ entry, relevance }) => {
       const ch = entry.chapter;
       const v = volumeOfChapter(ch);
       const summary = excerptText(entry.summary || '', 110);
@@ -1283,7 +1322,7 @@ function writeAiConfig(config) {
         <article class="semantic-entry" data-entry-chapter="${esc(ch.id)}" data-entry-era="${esc(entry.era)}">
           <div class="semantic-entry-top">
             <span class="semantic-entry-person"><b>${esc(entry.author)}</b><em>${esc(eraName(entry.era))}</em></span>
-            <span class="semantic-entry-loc">${esc(v.no)} · ${esc(ch.title)} ${esc(ch.label)}</span>
+            <span class="semantic-entry-loc">${esc(v.no)} · ${esc(ch.title)} ${esc(ch.label)} · 相關度 ${relevance}%</span>
           </div>
           <p class="semantic-entry-summary">${highlightPassage(summary, highlights)}</p>
           ${quote ? `<blockquote class="semantic-entry-quote">${highlightPassage(quote, highlights)}</blockquote>` : ''}

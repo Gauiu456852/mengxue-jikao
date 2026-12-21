@@ -1403,6 +1403,7 @@ html.lang-pending body { visibility: hidden; }
   cursor: pointer;
 }
 .semantic-term:hover { color: var(--cinnabar); border-color: rgba(157, 59, 47, .45); }
+.semantic-term.is-core { border-color: rgba(157, 59, 47, .38); background: rgba(157, 59, 47, .07); color: var(--cinnabar-deep); }
 .semantic-chapters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; color: var(--ink-ghost); font-size: 8.5px; }
 .semantic-chapter-btn {
   appearance: none;
